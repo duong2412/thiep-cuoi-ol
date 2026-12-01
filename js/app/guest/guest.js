@@ -1,0 +1,546 @@
+import { video } from './video.js';
+import { image } from './image.js';
+import { audio } from './audio.js';
+import { progress } from './progress.js';
+import { util } from '../../common/util.js';
+import { bs } from '../../libs/bootstrap.js';
+import { loader } from '../../libs/loader.js';
+import { theme } from '../../common/theme.js';
+import { lang } from '../../common/language.js';
+import { storage } from '../../common/storage.js';
+import { session } from '../../common/session.js';
+import { offline } from '../../common/offline.js';
+import { comment } from '../components/comment.js';
+import * as confetti from '../../libs/confetti.js';
+import { pool } from '../../connection/request.js';
+
+export const guest = (() => {
+
+    /**
+     * @type {ReturnType<typeof storage>|null}
+     */
+    let information = null;
+
+    /**
+     * @type {ReturnType<typeof storage>|null}
+     */
+    let config = null;
+
+    /**
+     * @returns {void}
+     */
+    const countDownDate = () => {
+        const count = (new Date(document.body.getAttribute('data-time').replace(' ', 'T'))).getTime();
+
+        /**
+         * @param {number} num 
+         * @returns {string}
+         */
+        const pad = (num) => num < 10 ? `0${num}` : `${num}`;
+
+        const day = document.getElementById('day');
+        const hour = document.getElementById('hour');
+        const minute = document.getElementById('minute');
+        const second = document.getElementById('second');
+
+        const updateCountdown = () => {
+            const distance = Math.abs(count - Date.now());
+
+            day.textContent = pad(Math.floor(distance / (1000 * 60 * 60 * 24)));
+            hour.textContent = pad(Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)));
+            minute.textContent = pad(Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)));
+            second.textContent = pad(Math.floor((distance % (1000 * 60)) / 1000));
+
+            util.timeOut(updateCountdown, 1000 - (Date.now() % 1000));
+        };
+
+        util.timeOut(updateCountdown);
+    };
+
+    /**
+     * @returns {void}
+     */
+    const showGuestName = () => {
+        /**
+         * Make sure "to=" is the last query string.
+         * Ex. ulems.my.id/?id=some-uuid-here&to=name
+         */
+        const raw = window.location.search.split('to=');
+        let name = null;
+
+        if (raw.length > 1 && raw[1].length >= 1) {
+            name = window.decodeURIComponent(raw[1]);
+        }
+
+        if (name) {
+            const guestName = document.getElementById('guest-name');
+            const div = document.createElement('div');
+            div.classList.add('m-2');
+
+            const template = `<small class="mt-0 mb-1 mx-0 p-0">${util.escapeHtml(guestName?.getAttribute('data-message'))}</small><p class="m-0 p-0" style="font-size: 1.25rem">${util.escapeHtml(name)}</p>`;
+            util.safeInnerHTML(div, template);
+
+            guestName?.appendChild(div);
+        }
+
+        const form = document.getElementById('form-name');
+        if (form) {
+            form.value = information.get('name') ?? name;
+        }
+    };
+
+    /**
+     * @returns {Promise<void>}
+     */
+    const slide = async () => {
+        const interval = 6000;
+        const rootEl = document.getElementById('root');
+        if (!rootEl) {
+            return;
+        }
+
+        rootEl.dispatchEvent(new Event('undangan.slide.stop'));
+
+        const desktopEl = rootEl.querySelector('.d-sm-block');
+        const mobileEl = document.getElementById('mobile-bg-slideshow');
+        const isDesktopVisible = desktopEl && window.getComputedStyle(desktopEl).display !== 'none';
+        const isMobileVisible = mobileEl && window.getComputedStyle(mobileEl).display !== 'none';
+
+        const slides = isDesktopVisible
+            ? document.querySelectorAll('.slide-desktop')
+            : isMobileVisible
+                ? document.querySelectorAll('.slide-mobile')
+                : null;
+
+        if (!slides || slides.length === 0) {
+            return;
+        }
+
+        slides.forEach((s) => {
+            s.style.opacity = '0';
+            s.classList.remove('slide-desktop-active');
+        });
+
+        if (slides.length === 1) {
+            await util.changeOpacity(slides[0], true);
+            return;
+        }
+
+        let index = 0;
+        for (const [i, s] of slides.entries()) {
+            if (i === index) {
+                s.classList.add('slide-desktop-active');
+                await util.changeOpacity(s, true);
+                break;
+            }
+        }
+
+        let run = true;
+        const nextSlide = async () => {
+            if (!run) {
+                return false;
+            }
+            await util.changeOpacity(slides[index], false);
+            slides[index].classList.remove('slide-desktop-active');
+
+            index = (index + 1) % slides.length;
+
+            if (run) {
+                slides[index].classList.add('slide-desktop-active');
+                await util.changeOpacity(slides[index], true);
+            }
+
+            return run;
+        };
+
+        rootEl.addEventListener('undangan.slide.stop', () => {
+            run = false;
+        }, { once: true });
+
+        const loop = async () => {
+            if (await nextSlide()) {
+                util.timeOut(loop, interval);
+            }
+        };
+
+        util.timeOut(loop, interval);
+    };
+
+    /**
+     * @param {HTMLButtonElement} button
+     * @returns {void}
+     */
+    const open = (button) => {
+        button.disabled = true;
+        document.body.scrollIntoView({ behavior: 'instant' });
+        document.getElementById('root').classList.remove('opacity-0');
+
+        if (theme.isAutoMode()) {
+            document.getElementById('button-theme').classList.remove('d-none');
+        }
+
+        slide();
+        theme.spyTop();
+
+        confetti.basicAnimation();
+        util.timeOut(confetti.openAnimation, 1500);
+
+        document.dispatchEvent(new Event('undangan.open'));
+        util.changeOpacity(document.getElementById('welcome'), false).then((el) => el.remove());
+    };
+
+    /**
+     * @param {HTMLImageElement} img
+     * @returns {void}
+     */
+    const modal = (img) => {
+        document.getElementById('button-modal-click').setAttribute('href', img.src);
+        document.getElementById('button-modal-download').setAttribute('data-src', img.src);
+
+        const i = document.getElementById('show-modal-image');
+        i.src = img.src;
+        i.width = img.width;
+        i.height = img.height;
+        bs.modal('modal-image').show();
+    };
+
+    /**
+     * @returns {void}
+     */
+    const modalImageClick = () => {
+        document.getElementById('show-modal-image').addEventListener('click', (e) => {
+            const abs = e.currentTarget.parentNode.querySelector('.position-absolute');
+
+            abs.classList.contains('d-none')
+                ? abs.classList.replace('d-none', 'd-flex')
+                : abs.classList.replace('d-flex', 'd-none');
+        });
+    };
+
+    /**
+     * @param {HTMLDivElement} div 
+     * @returns {void}
+     */
+    const showStory = (div) => {
+        if (navigator.vibrate) {
+            navigator.vibrate(500);
+        }
+
+        confetti.tapTapAnimation(div, 100);
+        util.changeOpacity(div, false).then((e) => e.remove());
+    };
+
+    /**
+     * @returns {void}
+     */
+    const closeInformation = () => information.set('info', true);
+
+    /**
+     * @returns {void}
+     */
+    const normalizeArabicFont = () => {
+        document.querySelectorAll('.font-arabic').forEach((el) => {
+            el.innerHTML = String(el.innerHTML).normalize('NFC');
+        });
+    };
+
+    /**
+     * @returns {void}
+     */
+    const animateSvg = () => {
+        document.querySelectorAll('svg').forEach((el) => {
+            if (el.hasAttribute('data-class')) {
+                util.timeOut(() => el.classList.add(el.getAttribute('data-class')), parseInt(el.getAttribute('data-time')));
+            }
+        });
+    };
+
+    /**
+     * @returns {void}
+     */
+    const buildGoogleCalendar = () => {
+        /**
+         * @param {string} d 
+         * @returns {string}
+         */
+        const formatDate = (d) => (new Date(d.replace(' ', 'T') + ':00Z')).toISOString().replace(/[-:]/g, '').split('.').shift();
+
+        const url = new URL('https://calendar.google.com/calendar/render');
+        const data = new URLSearchParams({
+            action: 'TEMPLATE',
+            text: 'Lễ Thành Hôn Đại Huynh & Quỳnh Như',
+            dates: `${formatDate('2026-12-28 04:00')}/${formatDate('2026-12-28 07:00')}`,
+            details: 'Trân trọng kính mời Quý khách đến chung vui trong ngày trọng đại của Đại Huynh & Quỳnh Như. Sự hiện diện của bạn là niềm vinh hạnh lớn của hai gia đình!',
+            location: 'Trung tâm Tiệc cưới & Hội nghị White Palace, 194 Hoàng Văn Thụ, Phú Nhuận, TP. Hồ Chí Minh',
+            ctz: config.get('tz') || 'Asia/Ho_Chi_Minh',
+        });
+
+        url.search = data.toString();
+        document.querySelector('#home button')?.addEventListener('click', () => window.open(url, '_blank'));
+    };
+
+    /**
+     * @returns {object}
+     */
+    const loaderLibs = () => {
+        progress.add();
+
+        /**
+         * @param {{aos: boolean, confetti: boolean}} opt
+         * @returns {void}
+         */
+        const load = (opt) => {
+            loader(opt)
+                .then(() => progress.complete('libs'))
+                .catch(() => progress.invalid('libs'));
+        };
+
+        return {
+            load,
+        };
+    };
+
+    /**
+     * @returns {Promise<void>}
+     */
+    const booting = async () => {
+        animateSvg();
+        countDownDate();
+        showGuestName();
+        modalImageClick();
+        normalizeArabicFont();
+        buildGoogleCalendar();
+
+        if (information.has('presence')) {
+            document.getElementById('form-presence').value = information.get('presence') ? '1' : '2';
+        }
+
+        if (information.get('info')) {
+            document.getElementById('information')?.remove();
+        }
+
+        // wait until welcome screen is show.
+        await util.changeOpacity(document.getElementById('welcome'), true);
+
+        // remove loading screen and show welcome screen.
+        await util.changeOpacity(document.getElementById('loading'), false).then((el) => el.remove());
+    };
+
+    /**
+     * @returns {void}
+     */
+    const initLocalGuestbook = () => {
+        const storageKey = 'wedding_local_wishes_v1';
+        const defaultWishes = [
+            {
+                name: 'Minh Tuấn',
+                presence: true,
+                comment: 'Chúc hai bạn trăm năm hạnh phúc, luôn yêu thương và đồng hành cùng nhau trên mọi chặng đường!',
+                createdAt: 'Vừa xong',
+            },
+            {
+                name: 'Thu Trang',
+                presence: true,
+                comment: 'Đẹp đôi quá trời ơi! Hẹn gặp hai bạn trong ngày trọng đại nhé 💕',
+                createdAt: '10 phút trước',
+            },
+        ];
+
+        const getWishes = () => {
+            try {
+                const raw = localStorage.getItem(storageKey);
+                if (raw) {
+                    return JSON.parse(raw);
+                }
+            } catch {
+                // ignore storage errors
+            }
+            return defaultWishes;
+        };
+
+        const renderWishes = () => {
+            const container = document.getElementById('comments');
+            if (!container) {
+                return;
+            }
+            const wishes = getWishes();
+            const html = wishes.map((w) => `
+                <div class="bg-theme-auto shadow p-3 mx-0 mt-0 mb-3 rounded-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <p class="text-theme-auto text-truncate m-0 p-0" style="font-size: 0.95rem;">
+                            <strong class="me-1">${util.escapeHtml(w.name)}</strong>
+                            <i class="fa-solid ${w.presence ? 'fa-circle-check text-success' : 'fa-circle-xmark text-danger'}"></i>
+                        </p>
+                        <small class="text-theme-auto m-0 p-0" style="font-size: 0.75rem;">${util.escapeHtml(w.createdAt)}</small>
+                    </div>
+                    <hr class="my-1">
+                    <p dir="auto" class="text-theme-auto my-1 mx-0 p-0" style="white-space: pre-wrap !important; font-size: 0.95rem;">${util.escapeHtml(w.comment)}</p>
+                </div>
+            `).join('');
+            util.safeInnerHTML(container, html);
+        };
+
+        // Hide GIF button in local mode (requires backend Tenor key)
+        document.querySelector('#comment-form-default button[aria-label="button gif"]')?.classList.add('d-none');
+
+        // Wire send button for local mode
+        const sendBtn = document.querySelector('#comment button[onclick*="undangan.comment.send"]');
+        if (sendBtn) {
+            sendBtn.removeAttribute('onclick');
+            sendBtn.addEventListener('click', () => {
+                const nameEl = document.getElementById('form-name');
+                const presenceEl = document.getElementById('form-presence');
+                const commentEl = document.getElementById('form-comment');
+
+                const nameVal = nameEl?.value?.trim() || '';
+                const commentVal = commentEl?.value?.trim() || '';
+
+                if (!nameVal) {
+                    util.notify('Vui lòng nhập họ tên của bạn.').warning();
+                    return;
+                }
+                if (presenceEl && presenceEl.value === '0') {
+                    util.notify('Vui lòng chọn trạng thái tham dự.').warning();
+                    return;
+                }
+                if (!commentVal) {
+                    util.notify('Vui lòng nhập lời chúc phúc.').warning();
+                    return;
+                }
+
+                const now = new Date();
+                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                const next = [
+                    {
+                        name: nameVal,
+                        presence: presenceEl ? presenceEl.value === '1' : true,
+                        comment: commentVal,
+                        createdAt: `Hôm nay, ${timeStr}`,
+                    },
+                    ...getWishes(),
+                ];
+
+                try {
+                    localStorage.setItem(storageKey, JSON.stringify(next));
+                } catch {
+                    // ignore storage errors
+                }
+
+                if (commentEl) {
+                    commentEl.value = '';
+                }
+                renderWishes();
+            });
+        }
+
+        renderWishes();
+    };
+
+    /**
+     * @returns {void}
+     */
+    const pageLoaded = () => {
+        lang.init();
+        offline.init();
+        comment.init();
+        progress.init();
+
+        config = storage('config');
+        information = storage('information');
+
+        const vid = video.init();
+        const img = image.init();
+        const aud = audio.init();
+        const lib = loaderLibs();
+        const token = document.body.getAttribute('data-key');
+        const params = new URLSearchParams(window.location.search);
+
+        window.addEventListener('resize', util.debounce(slide));
+        document.addEventListener('undangan.progress.done', () => booting());
+        document.addEventListener('hide.bs.modal', () => document.activeElement?.blur());
+        document.getElementById('button-modal-download').addEventListener('click', (e) => {
+            img.download(e.currentTarget.getAttribute('data-src'));
+        });
+
+        if (!token || token.length <= 0) {
+            initLocalGuestbook();
+
+            vid.load();
+            img.load();
+            aud.load();
+            lib.load({ confetti: document.body.getAttribute('data-confetti') === 'true' });
+        }
+
+        if (token && token.length > 0) {
+            // add 2 progress for config and comment.
+            // before img.load();
+            progress.add();
+            progress.add();
+
+            // if don't have data-src.
+            if (!img.hasDataSrc()) {
+                img.load();
+            }
+
+            session.guest(params.get('k') ?? token).then(({ data }) => {
+                document.dispatchEvent(new Event('undangan.session'));
+                progress.complete('config');
+
+                if (img.hasDataSrc()) {
+                    img.load();
+                }
+
+                vid.load();
+                aud.load();
+                lib.load({ confetti: data.is_confetti_animation });
+
+                comment.show()
+                    .then(() => progress.complete('comment'))
+                    .catch(() => progress.invalid('comment'));
+
+            }).catch(() => progress.invalid('config'));
+        }
+    };
+
+    /**
+     * @returns {object}
+     */
+    const init = () => {
+        theme.init();
+        session.init();
+
+        if (session.isAdmin()) {
+            storage('user').clear();
+            storage('owns').clear();
+            storage('likes').clear();
+            storage('session').clear();
+            storage('comment').clear();
+        }
+
+        window.addEventListener('load', () => {
+            pool.init(pageLoaded, [
+                'image',
+                'video',
+                'audio',
+                'libs',
+                'gif',
+            ]);
+        });
+
+        return {
+            util,
+            theme,
+            comment,
+            guest: {
+                open,
+                modal,
+                showStory,
+                closeInformation,
+            },
+        };
+    };
+
+    return {
+        init,
+    };
+})();
