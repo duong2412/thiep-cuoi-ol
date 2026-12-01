@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="vi" data-bs-theme="light">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Quản Lý Thiệp Cưới — Đại Huynh &amp; Quỳnh Như</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css" crossorigin="anonymous">
+    <style>
+        body {
+            background-color: #f6f7f9;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        .card-clean {
+            border: 0;
+            border-radius: 1rem;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+        }
+        .wish-comment {
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container py-4" style="max-width: 760px;">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h4 fw-bold mb-1">💌 Quản Lý Lời Chúc</h1>
+                <small class="text-secondary">Thiệp cưới Đại Huynh &amp; Quỳnh Như</small>
+            </div>
+            <a href="/" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="fa-solid fa-arrow-left me-1"></i>Xem thiệp
+            </a>
+        </div>
+
+        <!-- Login Box -->
+        <div id="login-box" class="card card-clean p-4 mb-4">
+            <h2 class="h6 fw-bold mb-3"><i class="fa-solid fa-lock me-2 text-primary"></i>Đăng nhập quản trị</h2>
+            <form id="login-form" class="d-flex gap-2">
+                <input type="password" id="pw-input" class="form-control rounded-3" placeholder="Nhập mật khẩu quản trị..." required autocomplete="current-password">
+                <button type="submit" class="btn btn-primary rounded-3 px-4 text-nowrap" id="login-btn">Vào</button>
+            </form>
+            <div id="login-error" class="text-danger small mt-2 d-none"></div>
+        </div>
+
+        <!-- Admin Content -->
+        <div id="admin-panel" class="d-none">
+            <!-- Stats -->
+            <div class="row g-2 mb-4 text-center">
+                <div class="col-4">
+                    <div class="card card-clean p-3">
+                        <div class="h4 fw-bold mb-0 text-primary" id="stat-total">0</div>
+                        <small class="text-secondary">Tổng lời chúc</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card card-clean p-3">
+                        <div class="h4 fw-bold mb-0 text-success" id="stat-attend">0</div>
+                        <small class="text-secondary">Sẽ tham dự</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="card card-clean p-3">
+                        <div class="h4 fw-bold mb-0 text-danger" id="stat-absent">0</div>
+                        <small class="text-secondary">Không tham dự</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Invite Link Generator -->
+            <div class="card card-clean p-3 mb-4">
+                <div class="fw-semibold mb-2"><i class="fa-solid fa-link me-2 text-primary"></i>Tạo nhanh link mời theo tên khách</div>
+                <div class="input-group input-group-sm">
+                    <input type="text" id="guest-name-input" class="form-control" placeholder="VD: Anh Minh &amp; Chị Lan">
+                    <button class="btn btn-outline-primary" type="button" id="copy-link-btn">
+                        <i class="fa-solid fa-copy me-1"></i>Copy link
+                    </button>
+                </div>
+                <small id="preview-link" class="text-secondary mt-1 d-block text-truncate"></small>
+            </div>
+
+            <!-- Wishes Header -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0">Danh sách lời chúc</h2>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" id="refresh-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+
+            <!-- Wishes List -->
+            <div id="wishes-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let adminPassword = '';
+
+        const loginBox = document.getElementById('login-box');
+        const loginForm = document.getElementById('login-form');
+        const pwInput = document.getElementById('pw-input');
+        const loginBtn = document.getElementById('login-btn');
+        const loginError = document.getElementById('login-error');
+        const adminPanel = document.getElementById('admin-panel');
+        const wishesList = document.getElementById('wishes-list');
+
+        const escapeHtml = (str) => String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+
+        const showError = (msg) => {
+            loginError.textContent = msg;
+            loginError.classList.remove('d-none');
+        };
+
+        const renderWishes = (wishes) => {
+            const total = wishes.length;
+            const attend = wishes.filter((w) => w.presence).length;
+            const absent = total - attend;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-attend').textContent = attend;
+            document.getElementById('stat-absent').textContent = absent;
+
+            if (total === 0) {
+                wishesList.innerHTML = '<div class="card card-clean p-4 text-center text-secondary">Chưa có lời chúc nào.</div>';
+                return;
+            }
+
+            wishesList.innerHTML = wishes.map((w) => `
+                <div class="card card-clean p-3 mb-3" id="wish-${escapeHtml(w.id)}">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <strong>${escapeHtml(w.name)}</strong>
+                            <span class="badge rounded-pill ms-1 ${w.presence ? 'text-bg-success' : 'text-bg-danger'}">
+                                ${w.presence ? 'Sẽ tham dự' : 'Không tham dự'}
+                            </span>
+                            <div class="text-secondary" style="font-size: 0.78rem;">${escapeHtml(w.createdAt || '')}</div>
+                        </div>
+                        <button class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap" onclick="deleteWish('${escapeHtml(w.id)}', this)">
+                            <i class="fa-solid fa-trash-can me-1"></i>Xóa
+                        </button>
+                    </div>
+                    <hr class="my-2">
+                    <p class="mb-0 wish-comment">${escapeHtml(w.comment)}</p>
+                </div>
+            `).join('');
+        };
+
+        const loadWishes = async (pw) => {
+            loginBtn.disabled = true;
+            loginError.classList.add('d-none');
+
+            try {
+                const res = await fetch('/api/wishes?verify=1', {
+                    headers: { 'x-admin-password': pw },
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showError(data.error || 'Không thể đăng nhập.');
+                    loginBox.classList.remove('d-none');
+                    adminPanel.classList.add('d-none');
+                    return;
+                }
+
+                adminPassword = pw;
+                loginBox.classList.add('d-none');
+                adminPanel.classList.remove('d-none');
+
+                // Xóa ?pw=... khỏi thanh địa chỉ cho kín đáo
+                if (window.location.search.includes('pw=')) {
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+
+                renderWishes(data.wishes || []);
+            } catch (err) {
+                showError('Không kết nối được tới /api/wishes. Hãy kiểm tra lại trên Vercel.');
+            } finally {
+                loginBtn.disabled = false;
+            }
+        };
+
+        window.deleteWish = async (id, btn) => {
+            if (!confirm('Bạn chắc chắn muốn xóa lời chúc này?')) {
+                return;
+            }
+            btn.disabled = true;
+            try {
+                const res = await fetch(`/api/wishes?id=${encodeURIComponent(id)}`, {
+                    method: 'DELETE',
+                    headers: { 'x-admin-password': adminPassword },
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alert(data.error || 'Xóa thất bại.');
+                    btn.disabled = false;
+                    return;
+                }
+                await loadWishes(adminPassword);
+            } catch {
+                alert('Lỗi mạng khi xóa lời chúc.');
+                btn.disabled = false;
+            }
+        };
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            loadWishes(pwInput.value.trim());
+        });
+
+        document.getElementById('refresh-btn').addEventListener('click', () => {
+            if (adminPassword) {
+                loadWishes(adminPassword);
+            }
+        });
+
+        // Tạo nhanh link mời
+        const guestInput = document.getElementById('guest-name-input');
+        const previewLink = document.getElementById('preview-link');
+        const copyLinkBtn = document.getElementById('copy-link-btn');
+
+        const buildInviteUrl = () => {
+            const name = guestInput.value.trim();
+            const base = window.location.origin + '/';
+            return name ? `${base}?to=${encodeURIComponent(name)}` : base;
+        };
+
+        const updatePreview = () => {
+            previewLink.textContent = buildInviteUrl();
+        };
+        guestInput.addEventListener('input', updatePreview);
+        updatePreview();
+
+        copyLinkBtn.addEventListener('click', async () => {
+            const url = buildInviteUrl();
+            await navigator.clipboard.writeText(url);
+            const old = copyLinkBtn.innerHTML;
+            copyLinkBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i>Đã copy!';
+            setTimeout(() => { copyLinkBtn.innerHTML = old; }, 1500);
+        });
+
+        // Tự động đăng nhập nếu mở link dạng /admin?pw=...
+        const params = new URLSearchParams(window.location.search);
+        const pwFromUrl = params.get('pw');
+        if (pwFromUrl) {
+            pwInput.value = pwFromUrl;
+            loadWishes(pwFromUrl);
+        }
+    </script>
+</body>
+
+</html>

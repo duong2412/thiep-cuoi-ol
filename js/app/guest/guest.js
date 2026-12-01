@@ -331,6 +331,8 @@ export const guest = (() => {
      */
     const initLocalGuestbook = () => {
         const storageKey = 'wedding_local_wishes_v1';
+        let useServerApi = false;
+
         const defaultWishes = [
             {
                 name: 'Minh Tuấn',
@@ -346,7 +348,7 @@ export const guest = (() => {
             },
         ];
 
-        const getWishes = () => {
+        const getLocalWishes = () => {
             try {
                 const raw = localStorage.getItem(storageKey);
                 if (raw) {
@@ -358,12 +360,18 @@ export const guest = (() => {
             return defaultWishes;
         };
 
-        const renderWishes = () => {
+        const renderWishes = (wishes) => {
             const container = document.getElementById('comments');
             if (!container) {
                 return;
             }
-            const wishes = getWishes();
+            if (!wishes || wishes.length === 0) {
+                util.safeInnerHTML(
+                    container,
+                    '<div class="text-center p-4 mx-0 mt-0 mb-3 bg-theme-auto rounded-4 shadow"><p class="fw-bold p-0 m-0" style="font-size: 0.95rem;">💌 Hãy là người đầu tiên gửi lời chúc đến Đại Huynh &amp; Quỳnh Như nhé!</p></div>'
+                );
+                return;
+            }
             const html = wishes.map((w) => `
                 <div class="bg-theme-auto shadow p-3 mx-0 mt-0 mb-3 rounded-4">
                     <div class="d-flex justify-content-between align-items-center">
@@ -371,7 +379,7 @@ export const guest = (() => {
                             <strong class="me-1">${util.escapeHtml(w.name)}</strong>
                             <i class="fa-solid ${w.presence ? 'fa-circle-check text-success' : 'fa-circle-xmark text-danger'}"></i>
                         </p>
-                        <small class="text-theme-auto m-0 p-0" style="font-size: 0.75rem;">${util.escapeHtml(w.createdAt)}</small>
+                        <small class="text-theme-auto m-0 p-0" style="font-size: 0.75rem;">${util.escapeHtml(w.createdAt || '')}</small>
                     </div>
                     <hr class="my-1">
                     <p dir="auto" class="text-theme-auto my-1 mx-0 p-0" style="white-space: pre-wrap !important; font-size: 0.95rem;">${util.escapeHtml(w.comment)}</p>
@@ -380,14 +388,30 @@ export const guest = (() => {
             util.safeInnerHTML(container, html);
         };
 
-        // Hide GIF button in local mode (requires backend Tenor key)
+        const loadWishes = async () => {
+            try {
+                const res = await fetch('/api/wishes', { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    useServerApi = true;
+                    renderWishes(data.wishes || []);
+                    return;
+                }
+            } catch {
+                // fallback to local demo mode when running without Vercel API
+            }
+            useServerApi = false;
+            renderWishes(getLocalWishes());
+        };
+
+        // Hide GIF button (requires external Tenor key)
         document.querySelector('#comment-form-default button[aria-label="button gif"]')?.classList.add('d-none');
 
-        // Wire send button for local mode
+        // Wire send button
         const sendBtn = document.querySelector('#comment button[onclick*="undangan.comment.send"]');
         if (sendBtn) {
             sendBtn.removeAttribute('onclick');
-            sendBtn.addEventListener('click', () => {
+            sendBtn.addEventListener('click', async () => {
                 const nameEl = document.getElementById('form-name');
                 const presenceEl = document.getElementById('form-presence');
                 const commentEl = document.getElementById('form-comment');
@@ -408,16 +432,49 @@ export const guest = (() => {
                     return;
                 }
 
+                const presenceVal = presenceEl ? presenceEl.value === '1' : true;
+                const btnState = util.disableButton(sendBtn, 'Đang gửi...');
+
+                if (useServerApi) {
+                    try {
+                        const res = await fetch('/api/wishes', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                name: nameVal,
+                                presence: presenceVal,
+                                comment: commentVal,
+                            }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok) {
+                            util.notify(data.error || 'Gửi lời chúc thất bại.').error();
+                            btnState.restore();
+                            return;
+                        }
+                        if (commentEl) {
+                            commentEl.value = '';
+                        }
+                        await loadWishes();
+                        btnState.restore();
+                        return;
+                    } catch {
+                        util.notify('Lỗi mạng, vui lòng thử lại.').error();
+                        btnState.restore();
+                        return;
+                    }
+                }
+
                 const now = new Date();
                 const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 const next = [
                     {
                         name: nameVal,
-                        presence: presenceEl ? presenceEl.value === '1' : true,
+                        presence: presenceVal,
                         comment: commentVal,
                         createdAt: `Hôm nay, ${timeStr}`,
                     },
-                    ...getWishes(),
+                    ...getLocalWishes(),
                 ];
 
                 try {
@@ -429,11 +486,12 @@ export const guest = (() => {
                 if (commentEl) {
                     commentEl.value = '';
                 }
-                renderWishes();
+                renderWishes(next);
+                btnState.restore();
             });
         }
 
-        renderWishes();
+        loadWishes();
     };
 
     /**
