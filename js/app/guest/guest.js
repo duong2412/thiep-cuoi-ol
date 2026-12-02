@@ -268,10 +268,10 @@ export const guest = (() => {
         const url = new URL('https://calendar.google.com/calendar/render');
         const data = new URLSearchParams({
             action: 'TEMPLATE',
-            text: 'Lễ Thành Hôn Đại Huynh & Quỳnh Như',
-            dates: `${formatDate('2026-12-28 04:00')}/${formatDate('2026-12-28 07:00')}`,
-            details: 'Trân trọng kính mời Quý khách đến chung vui trong ngày trọng đại của Đại Huynh & Quỳnh Như. Sự hiện diện của bạn là niềm vinh hạnh lớn của hai gia đình!',
-            location: 'Trung tâm Tiệc cưới & Hội nghị White Palace, 194 Hoàng Văn Thụ, Phú Nhuận, TP. Hồ Chí Minh',
+            text: 'Lễ Thành Hôn Vũ Huynh & Quỳnh Như',
+            dates: `${formatDate('2026-12-28 10:00')}/${formatDate('2026-12-28 12:00')}`,
+            details: 'Trân trọng kính mời Quý khách đến chung vui trong ngày trọng đại của Vũ Huynh & Quỳnh Như.\n- Thời gian ăn cỗ: 16 giờ ngày 27/12/2026 (tức ngày 19/11 ÂL), tại Nhà văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội\n- Hôn lễ tổ chức hồi: 10 giờ ngày 28/12/2026 (tức ngày 20/11 ÂL) tại Nhà Văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội\n- Địa chỉ nhà trai: Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội',
+            location: 'Nhà Văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội',
             ctz: config.get('tz') || 'Asia/Ho_Chi_Minh',
         });
 
@@ -368,7 +368,7 @@ export const guest = (() => {
             if (!wishes || wishes.length === 0) {
                 util.safeInnerHTML(
                     container,
-                    '<div class="text-center p-4 mx-0 mt-0 mb-3 bg-theme-auto rounded-4 shadow"><p class="fw-bold p-0 m-0" style="font-size: 0.95rem;">💌 Hãy là người đầu tiên gửi lời chúc đến Đại Huynh &amp; Quỳnh Như nhé!</p></div>'
+                    '<div class="text-center p-4 mx-0 mt-0 mb-3 bg-theme-auto rounded-4 shadow"><p class="fw-bold p-0 m-0" style="font-size: 0.95rem;">💌 Hãy là người đầu tiên gửi lời chúc đến Vũ Huynh &amp; Quỳnh Như nhé!</p></div>'
                 );
                 return;
             }

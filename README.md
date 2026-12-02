@@ -1,4 +1,4 @@
-# 💌 Thiệp Cưới Online — Đại Huynh & Quỳnh Như
+# 💌 Thiệp Cưới Online — Vũ Huynh & Quỳnh Như
 
 Website thiệp mời cưới online tối ưu cho điện thoại (mobile-first) và máy tính.
 
