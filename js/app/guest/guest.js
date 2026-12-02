@@ -1,5 +1,6 @@
 import { video } from './video.js';
 import { image } from './image.js';
+import { photos } from './photos.js';
 import { audio } from './audio.js';
 import { progress } from './progress.js';
 import { util } from '../../common/util.js';
@@ -524,7 +525,7 @@ export const guest = (() => {
             initLocalGuestbook();
 
             vid.load();
-            img.load();
+            photos.apply().finally(() => img.load());
             aud.load();
             lib.load({ confetti: document.body.getAttribute('data-confetti') === 'true' });
         }
@@ -537,7 +538,7 @@ export const guest = (() => {
 
             // if don't have data-src.
             if (!img.hasDataSrc()) {
-                img.load();
+                photos.apply().finally(() => img.load());
             }
 
             session.guest(params.get('k') ?? token).then(({ data }) => {
@@ -545,7 +546,7 @@ export const guest = (() => {
                 progress.complete('config');
 
                 if (img.hasDataSrc()) {
-                    img.load();
+                    photos.apply().finally(() => img.load());
                 }
 
                 vid.load();

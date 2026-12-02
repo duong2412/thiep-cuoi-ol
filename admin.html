@@ -23,6 +23,23 @@
             white-space: pre-wrap;
             word-break: break-word;
         }
+        .photo-preview-box {
+            width: 84px;
+            height: 84px;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            background-color: #eef0f3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            border: 1px solid #dee2e6;
+        }
+        .photo-preview-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
     </style>
 </head>
 
@@ -95,6 +112,20 @@
 
             <!-- Wishes List -->
             <div id="wishes-list"></div>
+
+            <!-- Photos Section -->
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-images me-2 text-primary"></i>Quản lý ảnh</h2>
+                    <small class="text-secondary">Hỗ trợ JPG, JPEG, PNG, WEBP, GIF (tối đa 3MB/ảnh)</small>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-photos-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+            <div id="photos-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
+            <div id="photos-manager"></div>
         </div>
     </div>
 
@@ -182,6 +213,7 @@
                 }
 
                 renderWishes(data.wishes || []);
+                loadPhotos();
             } catch (err) {
                 showError('Không kết nối được tới /api/wishes. Hãy kiểm tra lại trên Vercel.');
             } finally {
@@ -246,6 +278,299 @@
             const old = copyLinkBtn.innerHTML;
             copyLinkBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i>Đã copy!';
             setTimeout(() => { copyLinkBtn.innerHTML = old; }, 1500);
+        });
+
+        // Quản lý ảnh (Vercel Blob)
+        const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+        const ALLOWED_IMAGE_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif']);
+        const ALLOWED_IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
+
+        const PHOTO_CATEGORIES = [
+            {
+                category: 'background',
+                title: 'Ảnh nền & Ảnh bìa',
+                slots: [
+                    { slot: 'background', label: 'Ảnh bìa & nền chính', defaultSrc: './assets/images/bg.webp' },
+                ],
+            },
+            {
+                category: 'groom',
+                title: 'Chú rể',
+                slots: [
+                    { slot: 'groom', label: 'Ảnh đại diện Chú rể', defaultSrc: './assets/images/cowo.webp' },
+                ],
+            },
+            {
+                category: 'bride',
+                title: 'Cô dâu',
+                slots: [
+                    { slot: 'bride', label: 'Ảnh đại diện Cô dâu', defaultSrc: './assets/images/cewe.webp' },
+                ],
+            },
+            {
+                category: 'banner',
+                title: 'Banner',
+                slots: [
+                    { slot: 'banner', label: 'Ảnh Banner (dự phòng)', defaultSrc: './assets/images/banner.webp' },
+                ],
+            },
+            {
+                category: 'donate',
+                title: 'Mừng cưới (QR)',
+                slots: [
+                    { slot: 'donate', label: 'Ảnh mã QR Mừng cưới', defaultSrc: './assets/images/donate.png' },
+                ],
+            },
+            {
+                category: 'album',
+                title: 'Album ảnh cưới (6 ảnh)',
+                slots: [
+                    { slot: 'album-1', label: 'Ảnh Album 1', defaultSrc: null },
+                    { slot: 'album-2', label: 'Ảnh Album 2', defaultSrc: null },
+                    { slot: 'album-3', label: 'Ảnh Album 3', defaultSrc: null },
+                    { slot: 'album-4', label: 'Ảnh Album 4', defaultSrc: null },
+                    { slot: 'album-5', label: 'Ảnh Album 5', defaultSrc: null },
+                    { slot: 'album-6', label: 'Ảnh Album 6', defaultSrc: null },
+                ],
+            },
+        ];
+
+        const photosManager = document.getElementById('photos-manager');
+        const photosAlert = document.getElementById('photos-alert');
+        const refreshPhotosBtn = document.getElementById('refresh-photos-btn');
+
+        const showPhotosAlert = (message, type = 'danger') => {
+            if (!message) {
+                photosAlert.className = 'alert d-none small py-2 px-3 rounded-3';
+                photosAlert.textContent = '';
+                return;
+            }
+            photosAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
+            photosAlert.textContent = message;
+        };
+
+        const getManifestSlotUrl = (manifest, category, slot) => {
+            if (!manifest || typeof manifest !== 'object') {
+                return null;
+            }
+            if (category === 'album') {
+                const idx = Number(slot.replace('album-', '')) - 1;
+                return Array.isArray(manifest.album) ? (manifest.album[idx] || null) : null;
+            }
+            return manifest[slot] || null;
+        };
+
+        const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Không thể đọc tệp ảnh từ thiết bị.'));
+            reader.readAsDataURL(file);
+        });
+
+        const parseApiResponse = async (res) => {
+            const text = await res.text();
+            try {
+                return JSON.parse(text);
+            } catch {
+                return { error: text || `Lỗi máy chủ (${res.status})` };
+            }
+        };
+
+        const renderPhotos = (manifest) => {
+            photosManager.innerHTML = PHOTO_CATEGORIES.map((group) => {
+                const rowsHtml = group.slots.map((item) => {
+                    const blobUrl = getManifestSlotUrl(manifest, group.category, item.slot);
+                    const previewUrl = blobUrl || item.defaultSrc;
+                    const inputId = `file-${escapeHtml(item.slot)}`;
+
+                    const previewHtml = previewUrl
+                        ? `<img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(item.label)}">`
+                        : '<i class="fa-regular fa-image text-secondary fa-lg"></i>';
+
+                    const badgeHtml = blobUrl
+                        ? '<span class="badge text-bg-success rounded-pill">Đã tải lên</span>'
+                        : '<span class="badge text-bg-secondary rounded-pill">Mặc định</span>';
+
+                    return `
+                        <div class="d-flex align-items-center justify-content-between gap-3 py-2 border-top" data-slot-row="${escapeHtml(item.slot)}">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <div class="photo-preview-box">
+                                    ${previewHtml}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="fw-medium small">${escapeHtml(item.label)}</div>
+                                    <div class="d-flex align-items-center gap-2 mt-1">
+                                        ${badgeHtml}
+                                        <span class="text-secondary small text-truncate" data-slot-status="${escapeHtml(item.slot)}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <input type="file" id="${inputId}" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" data-category="${escapeHtml(group.category)}" data-slot="${escapeHtml(item.slot)}">
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 text-nowrap" data-upload-trigger="${inputId}">
+                                    <i class="fa-solid fa-upload me-1"></i>Chọn ảnh
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap" data-delete-category="${escapeHtml(group.category)}" data-delete-slot="${escapeHtml(item.slot)}" ${blobUrl ? '' : 'disabled'}>
+                                    <i class="fa-solid fa-trash-can me-1"></i>Xóa
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="card card-clean p-3 mb-3">
+                        <div class="fw-semibold mb-2">${escapeHtml(group.title)}</div>
+                        ${rowsHtml}
+                    </div>
+                `;
+            }).join('');
+        };
+
+        const setSlotBusy = (slot, busy, statusText = '') => {
+            const row = photosManager.querySelector(`[data-slot-row="${slot}"]`);
+            if (!row) {
+                return;
+            }
+            const uploadBtn = row.querySelector('[data-upload-trigger]');
+            const deleteBtn = row.querySelector('[data-delete-slot]');
+            const statusEl = row.querySelector(`[data-slot-status="${slot}"]`);
+            if (uploadBtn) {
+                uploadBtn.disabled = busy;
+            }
+            if (deleteBtn && busy) {
+                deleteBtn.disabled = true;
+            }
+            if (statusEl) {
+                statusEl.textContent = statusText;
+            }
+        };
+
+        const loadPhotos = async () => {
+            refreshPhotosBtn.disabled = true;
+            try {
+                const res = await fetch('/api/photos', { cache: 'no-store' });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showPhotosAlert(data.error || 'Không thể tải danh sách ảnh.');
+                    return;
+                }
+                renderPhotos(data);
+            } catch {
+                showPhotosAlert('Không kết nối được tới /api/photos. Hãy kiểm tra lại trên Vercel.');
+            } finally {
+                refreshPhotosBtn.disabled = false;
+            }
+        };
+
+        const handlePhotoUpload = async (input) => {
+            const file = input.files?.[0];
+            input.value = '';
+            if (!file) {
+                return;
+            }
+
+            const category = input.dataset.category;
+            const slot = input.dataset.slot;
+
+            const mimeOk = ALLOWED_IMAGE_MIME.has((file.type || '').toLowerCase());
+            const extOk = ALLOWED_IMAGE_EXT.test(file.name || '');
+            if (!mimeOk && !extOk) {
+                showPhotosAlert(`Tệp "${file.name}" sai định dạng. Chỉ chấp nhận ảnh JPG, JPEG, PNG, WEBP, GIF.`);
+                return;
+            }
+
+            if (file.size > MAX_PHOTO_BYTES) {
+                const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                showPhotosAlert(`Ảnh "${file.name}" quá lớn (${sizeMb}MB). Giới hạn tối đa là 3MB.`);
+                return;
+            }
+
+            showPhotosAlert('');
+            setSlotBusy(slot, true, 'Đang tải lên...');
+
+            try {
+                const dataUrl = await readFileAsDataUrl(file);
+                const res = await fetch('/api/photos', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword,
+                    },
+                    body: JSON.stringify({
+                        dataUrl,
+                        fileName: file.name,
+                        category,
+                        slot,
+                    }),
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showPhotosAlert(data.error || 'Tải ảnh lên thất bại.');
+                    await loadPhotos();
+                    return;
+                }
+                showPhotosAlert(`Đã cập nhật ảnh cho "${slot}".`, 'success');
+                await loadPhotos();
+            } catch (err) {
+                showPhotosAlert(err?.message || 'Lỗi mạng khi tải ảnh lên.');
+                await loadPhotos();
+            }
+        };
+
+        const handlePhotoDelete = async (category, slot) => {
+            if (!confirm('Bạn chắc chắn muốn xóa ảnh này và quay về ảnh mặc định?')) {
+                return;
+            }
+            showPhotosAlert('');
+            setSlotBusy(slot, true, 'Đang xóa...');
+
+            try {
+                const res = await fetch('/api/photos', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword,
+                    },
+                    body: JSON.stringify({ category, slot }),
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showPhotosAlert(data.error || 'Xóa ảnh thất bại.');
+                    await loadPhotos();
+                    return;
+                }
+                showPhotosAlert(`Đã xóa ảnh của "${slot}".`, 'success');
+                await loadPhotos();
+            } catch {
+                showPhotosAlert('Lỗi mạng khi xóa ảnh.');
+                await loadPhotos();
+            }
+        };
+
+        photosManager.addEventListener('click', (e) => {
+            const uploadBtn = e.target.closest('[data-upload-trigger]');
+            if (uploadBtn) {
+                const input = document.getElementById(uploadBtn.dataset.uploadTrigger);
+                input?.click();
+                return;
+            }
+            const deleteBtn = e.target.closest('[data-delete-slot]');
+            if (deleteBtn && !deleteBtn.disabled) {
+                handlePhotoDelete(deleteBtn.dataset.deleteCategory, deleteBtn.dataset.deleteSlot);
+            }
+        });
+
+        photosManager.addEventListener('change', (e) => {
+            const input = e.target;
+            if (input && input.type === 'file') {
+                handlePhotoUpload(input);
+            }
+        });
+
+        refreshPhotosBtn.addEventListener('click', () => {
+            showPhotosAlert('');
+            loadPhotos();
         });
 
         // Tự động đăng nhập nếu mở link dạng /admin?pw=...

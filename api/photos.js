@@ -1,0 +1,375 @@
+import { put, del } from '@vercel/blob';
+
+const PHOTOS_KEY = 'wedding:photos';
+const MAX_FILE_BYTES = 3 * 1024 * 1024;
+const ALBUM_SIZE = 6;
+const SINGLE_SLOTS = new Set(['background', 'groom', 'bride', 'banner', 'donate']);
+
+const MIME_EXT_MAP = {
+    'image/jpeg': 'jpg',
+    'image/jpg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+};
+
+const getRedisConfig = () => {
+    const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+    return { url, token };
+};
+
+const redisCommand = async (command) => {
+    const { url, token } = getRedisConfig();
+    if (!url || !token) {
+        throw new Error('STORAGE_NOT_CONFIGURED');
+    }
+
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(command),
+    });
+
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Redis error (${res.status}): ${text}`);
+    }
+
+    return res.json();
+};
+
+const createEmptyManifest = () => ({
+    background: null,
+    groom: null,
+    bride: null,
+    banner: null,
+    donate: null,
+    album: Array(ALBUM_SIZE).fill(null),
+});
+
+const normalizeManifest = (raw) => {
+    const base = createEmptyManifest();
+    if (!raw || typeof raw !== 'object') {
+        return base;
+    }
+
+    for (const slot of SINGLE_SLOTS) {
+        base[slot] = typeof raw[slot] === 'string' && raw[slot].trim() ? raw[slot].trim() : null;
+    }
+
+    if (Array.isArray(raw.album)) {
+        for (let i = 0; i < ALBUM_SIZE; i++) {
+            const val = raw.album[i];
+            base.album[i] = typeof val === 'string' && val.trim() ? val.trim() : null;
+        }
+    }
+
+    return base;
+};
+
+const readManifest = async () => {
+    const data = await redisCommand(['GET', PHOTOS_KEY]);
+    if (!data || !data.result) {
+        return createEmptyManifest();
+    }
+    try {
+        return normalizeManifest(JSON.parse(data.result));
+    } catch {
+        return createEmptyManifest();
+    }
+};
+
+const writeManifest = async (manifest) => {
+    const normalized = normalizeManifest(manifest);
+    await redisCommand(['SET', PHOTOS_KEY, JSON.stringify(normalized)]);
+    return normalized;
+};
+
+const checkAdminPassword = (req) => {
+    const expected = process.env.ADMIN_PASSWORD;
+    if (!expected) {
+        return { ok: false, code: 503, error: 'Chưa cấu hình biến môi trường ADMIN_PASSWORD trên Vercel.' };
+    }
+    const provided = req.headers['x-admin-password'] || req.query?.pw || '';
+    if (!provided || provided !== expected) {
+        return { ok: false, code: 401, error: 'Sai mật khẩu quản trị.' };
+    }
+    return { ok: true };
+};
+
+const parseJsonBody = (req) => {
+    if (!req.body) {
+        return {};
+    }
+    if (typeof req.body === 'string') {
+        return JSON.parse(req.body || '{}');
+    }
+    return req.body;
+};
+
+const validateCategoryAndSlot = (rawCategory, rawSlot) => {
+    const category = String(rawCategory || '').trim();
+    const slot = String(rawSlot || '').trim();
+
+    if (!category) {
+        return { ok: false, error: 'Thiếu danh mục ảnh (category).' };
+    }
+    if (!slot) {
+        return { ok: false, error: 'Thiếu vị trí ảnh (slot).' };
+    }
+
+    if (category === 'album') {
+        const match = /^album-([1-6])$/.exec(slot);
+        if (!match) {
+            return { ok: false, error: 'Vị trí ảnh trong album không hợp lệ (chỉ chấp nhận album-1 đến album-6).' };
+        }
+        return { ok: true, category, slot, albumIndex: Number(match[1]) - 1 };
+    }
+
+    if (SINGLE_SLOTS.has(category)) {
+        if (slot !== category) {
+            return { ok: false, error: `Vị trí ảnh (slot) không khớp với danh mục "${category}".` };
+        }
+        return { ok: true, category, slot, albumIndex: null };
+    }
+
+    return {
+        ok: false,
+        error: 'Danh mục ảnh không hợp lệ (chỉ chấp nhận background, groom, bride, banner, donate, album).',
+    };
+};
+
+const hasValidMagicBytes = (buffer, mime) => {
+    if (mime === 'image/jpeg' || mime === 'image/jpg') {
+        return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    }
+    if (mime === 'image/png') {
+        return buffer.length >= 4 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47;
+    }
+    if (mime === 'image/gif') {
+        return buffer.length >= 4 && buffer.subarray(0, 4).toString('ascii') === 'GIF8';
+    }
+    if (mime === 'image/webp') {
+        return (
+            buffer.length >= 12 &&
+            buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+            buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+        );
+    }
+    return false;
+};
+
+const parseImageDataUrl = (dataUrl) => {
+    if (typeof dataUrl !== 'string' || !dataUrl.trim()) {
+        return { ok: false, code: 400, error: 'Thiếu dữ liệu ảnh.' };
+    }
+
+    const match = /^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/i.exec(dataUrl.trim());
+    if (!match) {
+        return { ok: false, code: 400, error: 'Định dạng ảnh không hợp lệ. Chỉ chấp nhận JPG, JPEG, PNG, WEBP, GIF.' };
+    }
+
+    const rawMime = match[1].toLowerCase();
+    const contentType = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+    const ext = MIME_EXT_MAP[rawMime];
+    const base64Clean = match[2].replace(/\s+/g, '');
+    const buffer = Buffer.from(base64Clean, 'base64');
+
+    if (!buffer || buffer.length === 0) {
+        return { ok: false, code: 400, error: 'Dữ liệu ảnh rỗng hoặc không hợp lệ.' };
+    }
+    if (buffer.length > MAX_FILE_BYTES) {
+        return { ok: false, code: 413, error: 'Kích thước ảnh vượt quá giới hạn 3MB.' };
+    }
+    if (!hasValidMagicBytes(buffer, rawMime)) {
+        return { ok: false, code: 400, error: 'Nội dung tệp không khớp với định dạng ảnh cho phép (JPG, JPEG, PNG, WEBP, GIF).' };
+    }
+
+    return { ok: true, buffer, contentType, ext };
+};
+
+const sanitizeFileName = (rawName, fallbackBase, expectedExt) => {
+    const baseInput = String(rawName || '').split(/[\\/]/).pop() || '';
+    const lastDot = baseInput.lastIndexOf('.');
+    const namePart = lastDot > 0 ? baseInput.slice(0, lastDot) : baseInput;
+    const extPart = lastDot > 0 ? baseInput.slice(lastDot + 1).toLowerCase() : '';
+
+    const normalizedName = namePart
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^[-_]+|[-_]+$/g, '')
+        .slice(0, 80);
+
+    const allowedExts = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
+    const finalExt = allowedExts.has(extPart) ? extPart : expectedExt;
+    const finalBase = normalizedName || fallbackBase;
+
+    return `${finalBase}.${finalExt}`;
+};
+
+const getSlotValue = (manifest, target) => {
+    if (target.albumIndex !== null) {
+        return manifest.album[target.albumIndex];
+    }
+    return manifest[target.slot];
+};
+
+const setSlotValue = (manifest, target, value) => {
+    if (target.albumIndex !== null) {
+        manifest.album[target.albumIndex] = value;
+    } else {
+        manifest[target.slot] = value;
+    }
+};
+
+const isUrlUsedElsewhere = (manifest, target, url) => {
+    if (!url) {
+        return false;
+    }
+    for (const slot of SINGLE_SLOTS) {
+        if (target.albumIndex === null && target.slot === slot) {
+            continue;
+        }
+        if (manifest[slot] === url) {
+            return true;
+        }
+    }
+    for (let i = 0; i < ALBUM_SIZE; i++) {
+        if (target.albumIndex === i) {
+            continue;
+        }
+        if (manifest.album[i] === url) {
+            return true;
+        }
+    }
+    return false;
+};
+
+const deleteOldBlobIfPresent = async (manifest, target, oldUrl) => {
+    if (!oldUrl || isUrlUsedElsewhere(manifest, target, oldUrl)) {
+        return;
+    }
+    try {
+        await del(oldUrl);
+    } catch (err) {
+        console.warn('Không thể xóa ảnh cũ trên Vercel Blob:', err?.message || err);
+    }
+};
+
+export default async function handler(req, res) {
+    res.setHeader('Cache-Control', 'no-store');
+
+    try {
+        if (req.method === 'GET') {
+            const manifest = await readManifest();
+            return res.status(200).json(manifest);
+        }
+
+        if (req.method === 'POST') {
+            const auth = checkAdminPassword(req);
+            if (!auth.ok) {
+                return res.status(auth.code).json({ error: auth.error });
+            }
+
+            if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.VERCEL_OIDC_TOKEN) {
+                return res.status(503).json({
+                    error: 'Chưa cấu hình Vercel Blob (BLOB_READ_WRITE_TOKEN).',
+                });
+            }
+
+            let body;
+            try {
+                body = parseJsonBody(req);
+            } catch {
+                return res.status(400).json({ error: 'Dữ liệu gửi lên không đúng định dạng JSON.' });
+            }
+
+            const target = validateCategoryAndSlot(body.category, body.slot);
+            if (!target.ok) {
+                return res.status(400).json({ error: target.error });
+            }
+
+            const parsedImage = parseImageDataUrl(body.dataUrl || body.dataURL);
+            if (!parsedImage.ok) {
+                return res.status(parsedImage.code).json({ error: parsedImage.error });
+            }
+
+            const sanitizedName = sanitizeFileName(body.fileName || body.filename, target.slot, parsedImage.ext);
+            const pathname = `${target.category}/${sanitizedName}`;
+
+            const manifest = await readManifest();
+            const oldUrl = getSlotValue(manifest, target);
+            await deleteOldBlobIfPresent(manifest, target, oldUrl);
+
+            const blob = await put(pathname, parsedImage.buffer, {
+                access: 'public',
+                addRandomSuffix: false,
+                allowOverwrite: true,
+                contentType: parsedImage.contentType,
+            });
+
+            setSlotValue(manifest, target, blob.url);
+            const savedManifest = await writeManifest(manifest);
+
+            return res.status(200).json({
+                url: blob.url,
+                category: target.category,
+                slot: target.slot,
+                manifest: savedManifest,
+            });
+        }
+
+        if (req.method === 'DELETE') {
+            const auth = checkAdminPassword(req);
+            if (!auth.ok) {
+                return res.status(auth.code).json({ error: auth.error });
+            }
+
+            let body = {};
+            try {
+                body = parseJsonBody(req);
+            } catch {
+                return res.status(400).json({ error: 'Dữ liệu gửi lên không đúng định dạng JSON.' });
+            }
+
+            const category = body.category ?? req.query?.category;
+            const slot = body.slot ?? req.query?.slot;
+            const target = validateCategoryAndSlot(category, slot);
+            if (!target.ok) {
+                return res.status(400).json({ error: target.error });
+            }
+
+            const manifest = await readManifest();
+            const oldUrl = getSlotValue(manifest, target);
+            await deleteOldBlobIfPresent(manifest, target, oldUrl);
+
+            setSlotValue(manifest, target, null);
+            const savedManifest = await writeManifest(manifest);
+
+            return res.status(200).json({
+                deleted: true,
+                category: target.category,
+                slot: target.slot,
+                manifest: savedManifest,
+            });
+        }
+
+        return res.status(405).json({ error: 'Phương thức HTTP không được hỗ trợ.' });
+    } catch (err) {
+        if (err.message === 'STORAGE_NOT_CONFIGURED') {
+            return res.status(503).json({
+                error: 'Chưa kết nối Upstash Redis (Storage) trên Vercel.',
+            });
+        }
+        return res.status(500).json({ error: 'Lỗi máy chủ: ' + err.message });
+    }
+}

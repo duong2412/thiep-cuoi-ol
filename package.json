@@ -18,6 +18,7 @@
         "build:public": "npm run build && node -e \"const fs = require('fs-extra'); fs.ensureDir('public').then(() => Promise.all(['assets', 'css', 'dist', 'index.html', 'admin.html', 'dashboard.html'].map((f) => fs.copy(f, 'public/' + f)))).then(() => console.log('✅ Successfully!'));\""
     },
     "dependencies": {
+        "@vercel/blob": "^2.9.0",
         "esbuild": "^0.25.10"
     }
 }
