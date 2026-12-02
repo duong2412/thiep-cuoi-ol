@@ -58,6 +58,70 @@ export const photos = (() => {
     };
 
     /**
+     * @param {string} id
+     * @param {string} value
+     * @returns {void}
+     */
+    const setTextIfPresent = (id, value) => {
+        if (typeof value !== 'string' || !value.trim()) {
+            return;
+        }
+        const el = document.getElementById(id);
+        if (el) {
+            el.textContent = value.trim();
+        }
+    };
+
+    /**
+     * @param {object|null} manifest
+     * @returns {void}
+     */
+    const applySections = (manifest) => {
+        const sections = manifest?.sections;
+        if (!sections || typeof sections !== 'object') {
+            return;
+        }
+
+        const blog = sections.blog;
+        if (blog && typeof blog === 'object') {
+            const blogSection = document.getElementById('blog-section');
+            if (blogSection) {
+                if (blog.visible === false) {
+                    blogSection.style.display = 'none';
+                } else {
+                    blogSection.style.display = '';
+                    setTextIfPresent('blog-title', blog.title);
+                    setTextIfPresent('blog-quote-1-text', blog.quote1Text);
+                    setTextIfPresent('blog-quote-1-author', blog.quote1Author);
+                    setTextIfPresent('blog-quote-2-text', blog.quote2Text);
+                    setTextIfPresent('blog-quote-2-author', blog.quote2Author);
+                }
+            }
+        }
+
+        const story = sections.story;
+        if (story && typeof story === 'object') {
+            const storySection = document.getElementById('story-section');
+            if (storySection) {
+                if (story.visible === false) {
+                    storySection.style.display = 'none';
+                    // An ca video de video.js bo qua, khong tai iframe YouTube.
+                    document.getElementById('video-love-stroy')?.remove();
+                } else {
+                    storySection.style.display = '';
+                    setTextIfPresent('story-title', story.title);
+                    setTextIfPresent('story-item-1-title', story.item1Title);
+                    setTextIfPresent('story-item-1-text', story.item1Text);
+                    setTextIfPresent('story-item-2-title', story.item2Title);
+                    setTextIfPresent('story-item-2-text', story.item2Text);
+                    setTextIfPresent('story-item-3-title', story.item3Title);
+                    setTextIfPresent('story-item-3-text', story.item3Text);
+                }
+            }
+        }
+    };
+
+    /**
      * @param {object|null} manifest
      * @returns {void}
      */
@@ -109,6 +173,7 @@ export const photos = (() => {
             const manifest = await res.json();
             applyPhotos(manifest);
             applyMusic(manifest);
+            applySections(manifest);
             applyYoutube(manifest);
         } catch {
             // Keep default images and audio when manifest fetch fails; remove static video container.

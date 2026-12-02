@@ -23,6 +23,12 @@ html {
     object-fit: cover;
 }
 
+/* Anh bia (trang chu va cuoi trang): to hon anh thuong mot chut. */
+.img-center-crop-lg {
+    width: 16rem;
+    height: 16rem;
+}
+
 html[data-bs-theme="dark"] .btn-transparent {
     background-color: rgba(var(--bs-dark-rgb), 0.5) !important;
     backdrop-filter: blur(0.5rem);

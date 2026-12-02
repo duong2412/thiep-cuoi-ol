@@ -53,6 +53,78 @@ const redisCommand = async (command) => {
     return res.json();
 };
 
+const createDefaultSections = () => ({
+    blog: {
+        visible: true,
+        title: 'Hạnh Phúc Trăm Năm',
+        quote1Text: '“Hôn nhân không phải là đích đến, mà là điểm khởi đầu cho một hành trình đẹp nhất mà chúng ta cùng nắm tay nhau đi hết cuộc đời.”',
+        quote1Author: '— Vũ Huynh & Quỳnh Như —',
+        quote2Text: '“Trăm năm tình viên mãn, bạc đầu nghĩa phu thê.”',
+        quote2Author: '— Chúc phúc trăm năm —',
+    },
+    story: {
+        visible: true,
+        title: 'Chuyện Tình Yêu',
+        item1Title: '💼 Lần Đầu Gặp Gỡ (01/2023)',
+        item1Text: 'Một buổi chiều mưa đầu năm, hai người tình cờ quen nhau qua một dự án chung của công ty. Từ những cuộc trò chuyện ngắn ngủi về công việc, cả hai dần nhận ra sự đồng điệu kỳ lạ trong suy nghĩ và sở thích.',
+        item2Title: '💞 Khoảnh Khắc Rung Động (08/2024)',
+        item2Text: 'Sau nhiều chuyến đi cùng nhau và những lần chia sẻ buồn vui trong cuộc sống, cả hai chính thức gọi nhau bằng hai tiếng "người yêu". Mỗi ngày trôi qua đều trở nên ấm áp và ý nghĩa hơn khi có nhau bên cạnh.',
+        item3Title: '💍 Về Chung Một Nhà (12/2026)',
+        item3Text: 'Được sự chúc phúc của hai bên gia đình, chúng mình quyết định mở sang chương mới của cuộc đời. Rất mong được đón tiếp những người thân yêu đến chung vui trong ngày trọng đại này!',
+    },
+});
+
+const cleanSectionText = (value, fallback, maxLength) => {
+    if (typeof value !== 'string') {
+        return fallback;
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+        return fallback;
+    }
+    return trimmed.slice(0, maxLength);
+};
+
+const normalizeSections = (raw) => {
+    const defaults = createDefaultSections();
+    if (!raw || typeof raw !== 'object') {
+        return defaults;
+    }
+
+    const normalizeOne = (name, fields) => {
+        const base = defaults[name];
+        const input = raw[name];
+        if (!input || typeof input !== 'object') {
+            return base;
+        }
+        const out = { ...base };
+        out.visible = typeof input.visible === 'boolean' ? input.visible : true;
+        for (const [key, maxLength] of Object.entries(fields)) {
+            out[key] = cleanSectionText(input[key], base[key], maxLength);
+        }
+        return out;
+    };
+
+    return {
+        blog: normalizeOne('blog', {
+            title: 100,
+            quote1Text: 500,
+            quote1Author: 100,
+            quote2Text: 500,
+            quote2Author: 100,
+        }),
+        story: normalizeOne('story', {
+            title: 100,
+            item1Title: 120,
+            item1Text: 1000,
+            item2Title: 120,
+            item2Text: 1000,
+            item3Title: 120,
+            item3Text: 1000,
+        }),
+    };
+};
+
 const createEmptyManifest = () => ({
     background: null,
     'background-1': null,
@@ -66,6 +138,7 @@ const createEmptyManifest = () => ({
     album: Array(ALBUM_SIZE).fill(null),
     music: null,
     youtube: null,
+    sections: createDefaultSections(),
 });
 
 const normalizeManifest = (raw) => {
@@ -89,6 +162,7 @@ const normalizeManifest = (raw) => {
     base.youtube = typeof raw.youtube === 'string' && YOUTUBE_ID_REGEX.test(raw.youtube.trim())
         ? raw.youtube.trim()
         : null;
+    base.sections = normalizeSections(raw.sections);
 
     return base;
 };
@@ -305,6 +379,8 @@ export {
     parseJsonBody,
     createEmptyManifest,
     normalizeManifest,
+    createDefaultSections,
+    normalizeSections,
 };
 
 export default async function handler(req, res) {

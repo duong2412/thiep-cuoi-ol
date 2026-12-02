@@ -17,11 +17,9 @@
     <meta name="keywords" content="thiệp cưới online, thiệp mời cưới, lễ thành hôn, đám cưới, wedding invitation">
     <meta property="og:title" content="Thiệp Cưới Online - Vũ Huynh &amp; Quỳnh Như">
     <meta property="og:description" content="Trân trọng kính mời Quý khách đến chung vui trong ngày Lễ Thành Hôn của Vũ Huynh &amp; Quỳnh Như.">
-    <meta property="og:image" content="./assets/images/bg.webp">
+    <meta property="og:image" content="https://daihuynh-quynhnhu.vercel.app/api/og-image">
     <meta property="og:image:type" content="image/webp">
     <meta property="og:image:alt" content="Thiệp Cưới Online - Vũ Huynh &amp; Quỳnh Như">
-    <meta property="og:image:width" content="980">
-    <meta property="og:image:height" content="980">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="vi_VN">
     <meta property="og:site_name" content="Thiệp Cưới Online - Vũ Huynh &amp; Quỳnh Như">
@@ -119,7 +117,7 @@
                     <div class="position-relative text-center bg-overlay-auto" style="background-color: unset;">
                         <h1 class="font-esthetic pt-5 pb-4 fw-medium" style="font-size: 2.5rem;">Thiệp Mời</h1>
 
-                        <img src="./assets/images/placeholder.webp" data-src="./assets/images/bg.webp" data-photo-slot="background" alt="Ảnh cưới" onclick="undangan.guest.modal(this)" class="img-center-crop rounded-circle border border-3 border-light shadow my-4 mx-auto cursor-pointer">
+                        <img src="./assets/images/placeholder.webp" data-src="./assets/images/bg.webp" data-photo-slot="background" alt="Ảnh cưới" onclick="undangan.guest.modal(this)" class="img-center-crop img-center-crop-lg rounded-circle border border-3 border-light shadow my-4 mx-auto cursor-pointer">
 
                         <h2 class="font-esthetic my-4" style="font-size: 2.5rem;">Vũ Huynh &amp; Quỳnh Như</h2>
                         <p class="my-2" style="font-size: 1.15rem;">Thứ Hai, 28 Tháng 12, 2026</p>
@@ -215,27 +213,27 @@
                 </div>
 
                 <!-- Lời ngỏ / Trích dẫn tình yêu -->
-                <section class="bg-light-dark pt-2 pb-4">
+                <section class="bg-light-dark pt-2 pb-4" id="blog-section">
                     <div class="container text-center">
-                        <h2 class="font-esthetic pt-2 pb-1 m-0" style="font-size: 2.25rem;">Hạnh Phúc Trăm Năm</h2>
+                        <h2 class="font-esthetic pt-2 pb-1 m-0" style="font-size: 2.25rem;" id="blog-title">Hạnh Phúc Trăm Năm</h2>
 
                         <div class="bg-theme-auto mt-4 p-3 shadow rounded-4" data-aos="fade-down" data-aos-duration="2000">
-                            <p class="p-1 mb-2 fst-italic" style="font-size: 0.95rem;">“Hôn nhân không phải là đích đến, mà là điểm khởi đầu cho một hành trình đẹp nhất mà chúng ta cùng nắm tay nhau đi hết cuộc đời.”</p>
-                            <p class="m-0 p-0 text-secondary" style="font-size: 0.85rem;">— Vũ Huynh &amp; Quỳnh Như —</p>
+                            <p class="p-1 mb-2 fst-italic" style="font-size: 0.95rem;" id="blog-quote-1-text">“Hôn nhân không phải là đích đến, mà là điểm khởi đầu cho một hành trình đẹp nhất mà chúng ta cùng nắm tay nhau đi hết cuộc đời.”</p>
+                            <p class="m-0 p-0 text-secondary" style="font-size: 0.85rem;" id="blog-quote-1-author">— Vũ Huynh &amp; Quỳnh Như —</p>
                         </div>
 
                         <div class="bg-theme-auto mt-4 p-3 shadow rounded-4" data-aos="fade-down" data-aos-duration="2000">
-                            <p class="p-1 mb-2 fst-italic" style="font-size: 0.95rem;">“Trăm năm tình viên mãn, bạc đầu nghĩa phu thê.”</p>
-                            <p class="m-0 p-0 text-secondary" style="font-size: 0.85rem;">— Chúc phúc trăm năm —</p>
+                            <p class="p-1 mb-2 fst-italic" style="font-size: 0.95rem;" id="blog-quote-2-text">“Trăm năm tình viên mãn, bạc đầu nghĩa phu thê.”</p>
+                            <p class="m-0 p-0 text-secondary" style="font-size: 0.85rem;" id="blog-quote-2-author">— Chúc phúc trăm năm —</p>
                         </div>
                     </div>
                 </section>
 
                 <!-- Love Story -->
-                <section class="bg-light-dark pt-2 pb-4">
+                <section class="bg-light-dark pt-2 pb-4" id="story-section">
                     <div class="container">
                         <div class="bg-theme-auto rounded-5 shadow p-3">
-                            <h2 class="font-esthetic text-center py-2 mb-2" style="font-size: 2.25rem;">Chuyện Tình Yêu</h2>
+                            <h2 class="font-esthetic text-center py-2 mb-2" style="font-size: 2.25rem;" id="story-title">Chuyện Tình Yêu</h2>
 
                             <!-- Nếu không muốn hiển thị video, có thể xóa thẻ div id="video-love-stroy" bên dưới -->
                             <div id="video-love-stroy" class="position-relative rounded-4 mb-2 pb-0"></div>
@@ -252,8 +250,8 @@
                                             <hr class="position-absolute top-0 start-50 translate-middle-x border border-secondary h-100 z-0 opacity-100 m-0 rounded-4 shadow-none">
                                         </div>
                                         <div class="col mt-1 mb-3 ps-0">
-                                            <p class="fw-bold mb-2">💼 Lần Đầu Gặp Gỡ (01/2023)</p>
-                                            <p class="small mb-0">
+                                            <p class="fw-bold mb-2" id="story-item-1-title">💼 Lần Đầu Gặp Gỡ (01/2023)</p>
+                                            <p class="small mb-0" id="story-item-1-text">
                                                 Một buổi chiều mưa đầu năm, hai người tình cờ quen nhau qua một dự án chung của công ty. Từ những cuộc trò chuyện ngắn ngủi về công việc, cả hai dần nhận ra sự đồng điệu kỳ lạ trong suy nghĩ và sở thích.
                                             </p>
                                         </div>
@@ -264,8 +262,8 @@
                                             <hr class="position-absolute top-0 start-50 translate-middle-x border border-secondary h-100 z-0 opacity-100 m-0 rounded-4 shadow-none">
                                         </div>
                                         <div class="col mt-1 mb-3 ps-0">
-                                            <p class="fw-bold mb-2">💞 Khoảnh Khắc Rung Động (08/2024)</p>
-                                            <p class="small mb-0">
+                                            <p class="fw-bold mb-2" id="story-item-2-title">💞 Khoảnh Khắc Rung Động (08/2024)</p>
+                                            <p class="small mb-0" id="story-item-2-text">
                                                 Sau nhiều chuyến đi cùng nhau và những lần chia sẻ buồn vui trong cuộc sống, cả hai chính thức gọi nhau bằng hai tiếng "người yêu". Mỗi ngày trôi qua đều trở nên ấm áp và ý nghĩa hơn khi có nhau bên cạnh.
                                             </p>
                                         </div>
@@ -276,8 +274,8 @@
                                             <hr class="position-absolute top-0 start-50 translate-middle-x border border-secondary h-100 z-0 opacity-100 m-0 rounded-4 shadow-none">
                                         </div>
                                         <div class="col mt-1 mb-3 ps-0">
-                                            <p class="fw-bold mb-2">💍 Về Chung Một Nhà (12/2026)</p>
-                                            <p class="small mb-0">
+                                            <p class="fw-bold mb-2" id="story-item-3-title">💍 Về Chung Một Nhà (12/2026)</p>
+                                            <p class="small mb-0" id="story-item-3-text">
                                                 Được sự chúc phúc của hai bên gia đình, chúng mình quyết định mở sang chương mới của cuộc đời. Rất mong được đón tiếp những người thân yêu đến chung vui trong ngày trọng đại này!
                                             </p>
                                         </div>
@@ -641,7 +639,7 @@
             <div class="d-flex flex-column text-center">
                 <h2 class="font-esthetic mb-4" style="font-size: 2.5rem;">Thiệp Mời</h2>
 
-                <img src="./assets/images/placeholder.webp" data-src="./assets/images/bg.webp" data-photo-slot="background" alt="Ảnh bìa" class="img-center-crop rounded-circle border border-3 border-light shadow mb-4 mx-auto">
+                <img src="./assets/images/placeholder.webp" data-src="./assets/images/bg.webp" data-photo-slot="background" alt="Ảnh bìa" class="img-center-crop img-center-crop-lg rounded-circle border border-3 border-light shadow mb-4 mx-auto">
 
                 <h2 class="font-esthetic mb-4" style="font-size: 2.5rem;">Vũ Huynh &amp; Quỳnh Như</h2>
                 <div id="guest-name" data-message="Trân trọng kính mời Quý khách"></div>
