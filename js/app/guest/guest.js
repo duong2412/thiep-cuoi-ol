@@ -270,7 +270,7 @@ export const guest = (() => {
             action: 'TEMPLATE',
             text: 'Lễ Thành Hôn Vũ Huynh & Quỳnh Như',
             dates: `${formatDate('2026-12-28 10:00')}/${formatDate('2026-12-28 12:00')}`,
-            details: 'Trân trọng kính mời Quý khách đến chung vui trong ngày trọng đại của Vũ Huynh & Quỳnh Như.\n- Thời gian ăn cỗ: 16 giờ ngày 27/12/2026 (tức ngày 19/11 ÂL), tại Nhà văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội\n- Hôn lễ tổ chức hồi: 10 giờ ngày 28/12/2026 (tức ngày 20/11 ÂL) tại Nhà Văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội\n- Địa chỉ nhà trai: Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội',
+            details: 'Trân trọng kính mời Quý khách đến chung vui trong ngày trọng đại của Vũ Huynh & Quỳnh Như.\n- Thời gian ăn cỗ: 16 giờ ngày 27/12/2026 (tức ngày 19/11 ÂL), tại Nhà văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội\n- Hôn lễ tổ chức hồi: 10 giờ ngày 28/12/2026 (tức ngày 20/11 ÂL) tại Nhà Văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội\n- Địa chỉ nhà trai: Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội\n- Nhà Gái - Tiệc cưới chung vui: 16 giờ ngày 27/12/2026 (tức ngày 19/11 ÂL), tại Khu hạ tầng thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ\n- Nhà Gái - Lễ thành hôn: 8 giờ ngày 28/12/2026 (tức ngày 20/11 ÂL), tại Khu hạ tầng thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ',
             location: 'Nhà Văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội',
             ctz: config.get('tz') || 'Asia/Ho_Chi_Minh',
         });
