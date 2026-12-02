@@ -3,7 +3,7 @@ import { put, del } from '@vercel/blob';
 const PHOTOS_KEY = 'wedding:photos';
 const MAX_FILE_BYTES = 3 * 1024 * 1024;
 const ALBUM_SIZE = 6;
-const SINGLE_SLOTS = new Set(['background', 'groom', 'bride', 'banner', 'donate']);
+const SINGLE_SLOTS = new Set(['background', 'groom', 'bride', 'banner', 'donate', 'donate-groom']);
 
 const MIME_EXT_MAP = {
     'image/jpeg': 'jpg',
@@ -48,6 +48,7 @@ const createEmptyManifest = () => ({
     bride: null,
     banner: null,
     donate: null,
+    'donate-groom': null,
     album: Array(ALBUM_SIZE).fill(null),
 });
 
@@ -130,6 +131,10 @@ const validateCategoryAndSlot = (rawCategory, rawSlot) => {
         return { ok: true, category, slot, albumIndex: Number(match[1]) - 1 };
     }
 
+    if (category === 'donate' && (slot === 'donate' || slot === 'donate-groom')) {
+        return { ok: true, category, slot, albumIndex: null };
+    }
+
     if (SINGLE_SLOTS.has(category)) {
         if (slot !== category) {
             return { ok: false, error: `Vị trí ảnh (slot) không khớp với danh mục "${category}".` };
@@ -139,7 +144,7 @@ const validateCategoryAndSlot = (rawCategory, rawSlot) => {
 
     return {
         ok: false,
-        error: 'Danh mục ảnh không hợp lệ (chỉ chấp nhận background, groom, bride, banner, donate, album).',
+        error: 'Danh mục ảnh không hợp lệ (chỉ chấp nhận background, groom, bride, banner, donate, donate-groom, album).',
     };
 };
 

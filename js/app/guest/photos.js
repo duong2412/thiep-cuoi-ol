@@ -44,6 +44,12 @@ export const photos = (() => {
                 const url = resolveSlotUrl(manifest, slot);
                 if (url) {
                     el.setAttribute('data-src', url);
+                    el.style.display = '';
+                    return;
+                }
+                const currentDataSrc = el.getAttribute('data-src') || '';
+                if (currentDataSrc.includes('placeholder.webp')) {
+                    el.style.display = 'none';
                 }
             });
         } catch {
