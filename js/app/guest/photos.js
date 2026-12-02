@@ -48,6 +48,60 @@ export const photos = (() => {
      * @param {object|null} manifest
      * @returns {void}
      */
+    const applyAlbumSlides = (manifest) => {
+        const carousels = new Set();
+
+        document.querySelectorAll('.carousel-item img[data-photo-slot]').forEach((img) => {
+            const slot = img.getAttribute('data-photo-slot');
+            if (!slot || !slot.startsWith('album-')) {
+                return;
+            }
+
+            const item = img.closest('.carousel-item');
+            const carousel = item?.closest('.carousel');
+            if (!item || !carousel) {
+                return;
+            }
+
+            carousels.add(carousel);
+            if (!resolveSlotUrl(manifest, slot)) {
+                item.remove();
+            }
+        });
+
+        carousels.forEach((carousel) => {
+            const indicators = carousel.querySelector('.carousel-indicators');
+            if (!indicators) {
+                return;
+            }
+
+            const items = Array.from(carousel.querySelectorAll('.carousel-inner > .carousel-item'));
+            items.forEach((item, index) => {
+                item.classList.toggle('active', index === 0);
+            });
+
+            const carouselId = carousel.getAttribute('id');
+            indicators.replaceChildren(...items.map((_, index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                if (carouselId) {
+                    button.setAttribute('data-bs-target', `#${carouselId}`);
+                }
+                button.setAttribute('data-bs-slide-to', String(index));
+                button.setAttribute('aria-label', `Ảnh ${index + 1}`);
+                if (index === 0) {
+                    button.classList.add('active');
+                    button.setAttribute('aria-current', 'true');
+                }
+                return button;
+            }));
+        });
+    };
+
+    /**
+     * @param {object|null} manifest
+     * @returns {void}
+     */
     const applyMusic = (manifest) => {
         const musicUrl = typeof manifest?.music === 'string' && manifest.music.trim()
             ? manifest.music.trim()
@@ -172,6 +226,7 @@ export const photos = (() => {
 
             const manifest = await res.json();
             applyPhotos(manifest);
+            applyAlbumSlides(manifest);
             applyMusic(manifest);
             applySections(manifest);
             applyYoutube(manifest);

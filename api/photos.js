@@ -2,7 +2,7 @@ import { put, del } from '@vercel/blob';
 
 const PHOTOS_KEY = 'wedding:photos';
 const MAX_FILE_BYTES = 3 * 1024 * 1024;
-const ALBUM_SIZE = 6;
+const ALBUM_SIZE = 10;
 const SINGLE_SLOTS = new Set([
     'background',
     'background-1',
@@ -219,11 +219,11 @@ const validateCategoryAndSlot = (rawCategory, rawSlot) => {
     }
 
     if (category === 'album') {
-        const match = /^album-([1-6])$/.exec(slot);
+        const match = /^album-(?:[1-9]|10)$/.exec(slot);
         if (!match) {
-            return { ok: false, error: 'Vị trí ảnh trong album không hợp lệ (chỉ chấp nhận album-1 đến album-6).' };
+            return { ok: false, error: 'Vị trí ảnh trong album không hợp lệ (chỉ chấp nhận album-1 đến album-10).' };
         }
-        return { ok: true, category, slot, albumIndex: Number(match[1]) - 1 };
+        return { ok: true, category, slot, albumIndex: Number(slot.slice('album-'.length)) - 1 };
     }
 
     if (category === 'donate' && (slot === 'donate' || slot === 'donate-groom')) {
