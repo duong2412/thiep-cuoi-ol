@@ -3,7 +3,18 @@ import { put, del } from '@vercel/blob';
 const PHOTOS_KEY = 'wedding:photos';
 const MAX_FILE_BYTES = 3 * 1024 * 1024;
 const ALBUM_SIZE = 6;
-const SINGLE_SLOTS = new Set(['background', 'groom', 'bride', 'banner', 'donate', 'donate-groom']);
+const SINGLE_SLOTS = new Set([
+    'background',
+    'background-1',
+    'background-2',
+    'background-3',
+    'groom',
+    'bride',
+    'banner',
+    'donate',
+    'donate-groom',
+]);
+const YOUTUBE_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
 
 const MIME_EXT_MAP = {
     'image/jpeg': 'jpg',
@@ -44,12 +55,17 @@ const redisCommand = async (command) => {
 
 const createEmptyManifest = () => ({
     background: null,
+    'background-1': null,
+    'background-2': null,
+    'background-3': null,
     groom: null,
     bride: null,
     banner: null,
     donate: null,
     'donate-groom': null,
     album: Array(ALBUM_SIZE).fill(null),
+    music: null,
+    youtube: null,
 });
 
 const normalizeManifest = (raw) => {
@@ -68,6 +84,11 @@ const normalizeManifest = (raw) => {
             base.album[i] = typeof val === 'string' && val.trim() ? val.trim() : null;
         }
     }
+
+    base.music = typeof raw.music === 'string' && raw.music.trim() ? raw.music.trim() : null;
+    base.youtube = typeof raw.youtube === 'string' && YOUTUBE_ID_REGEX.test(raw.youtube.trim())
+        ? raw.youtube.trim()
+        : null;
 
     return base;
 };
@@ -135,6 +156,10 @@ const validateCategoryAndSlot = (rawCategory, rawSlot) => {
         return { ok: true, category, slot, albumIndex: null };
     }
 
+    if (category === 'background-slideshow' && (slot === 'background-1' || slot === 'background-2' || slot === 'background-3')) {
+        return { ok: true, category: slot, slot, albumIndex: null };
+    }
+
     if (SINGLE_SLOTS.has(category)) {
         if (slot !== category) {
             return { ok: false, error: `Vị trí ảnh (slot) không khớp với danh mục "${category}".` };
@@ -144,7 +169,7 @@ const validateCategoryAndSlot = (rawCategory, rawSlot) => {
 
     return {
         ok: false,
-        error: 'Danh mục ảnh không hợp lệ (chỉ chấp nhận background, groom, bride, banner, donate, donate-groom, album).',
+        error: 'Danh mục ảnh không hợp lệ (chỉ chấp nhận background, background-1, background-2, background-3, groom, bride, banner, donate, donate-groom, album).',
     };
 };
 
@@ -256,6 +281,9 @@ const isUrlUsedElsewhere = (manifest, target, url) => {
             return true;
         }
     }
+    if (manifest.music === url) {
+        return true;
+    }
     return false;
 };
 
@@ -268,6 +296,15 @@ const deleteOldBlobIfPresent = async (manifest, target, oldUrl) => {
     } catch (err) {
         console.warn('Không thể xóa ảnh cũ trên Vercel Blob:', err?.message || err);
     }
+};
+
+export {
+    readManifest,
+    writeManifest,
+    checkAdminPassword,
+    parseJsonBody,
+    createEmptyManifest,
+    normalizeManifest,
 };
 
 export default async function handler(req, res) {

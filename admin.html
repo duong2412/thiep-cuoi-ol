@@ -9,6 +9,7 @@
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css" crossorigin="anonymous">
+    <script src="./dist/blob-client.js"></script>
     <style>
         body {
             background-color: #f6f7f9;
@@ -126,6 +127,72 @@
             </div>
             <div id="photos-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
             <div id="photos-manager"></div>
+
+            <!-- Music Section -->
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-music me-2 text-primary"></i>Nhạc nền</h2>
+                    <small class="text-secondary">Chỉ chấp nhận tệp âm thanh MP3, dung lượng tối đa 30MB.</small>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-music-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+            <div id="music-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
+            <div class="card card-clean p-3 mb-3">
+                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="fw-medium small text-truncate" id="music-current-label">Đang dùng nhạc mặc định (pure-love-304010.mp3)</div>
+                        <div class="d-flex align-items-center gap-2 mt-1">
+                            <span id="music-badge" class="badge text-bg-secondary rounded-pill">Mặc định</span>
+                            <span id="music-status" class="text-secondary small text-truncate"></span>
+                        </div>
+                        <audio id="music-preview" controls class="mt-2 w-100 d-none" style="max-width: 360px; height: 36px;"></audio>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        <input type="file" id="music-file-input" class="d-none" accept=".mp3,audio/mpeg,audio/mp3">
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 text-nowrap" id="music-upload-btn">
+                            <i class="fa-solid fa-upload me-1"></i>Chọn file nhạc
+                        </button>
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap" id="music-delete-btn" disabled>
+                            <i class="fa-solid fa-trash-can me-1"></i>Xóa
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- YouTube Story Video Section -->
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-brands fa-youtube me-2 text-danger"></i>Video câu chuyện YouTube</h2>
+                    <small class="text-secondary">Chỉ chấp nhận link dạng youtube.com/watch?v=... hoặc youtu.be/...</small>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-youtube-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+            <div id="youtube-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
+            <div class="card card-clean p-3 mb-4">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="youtube-badge" class="badge text-bg-secondary rounded-pill">Chưa có video</span>
+                        <span id="youtube-current-id" class="text-secondary small">Trang thiệp sẽ chỉ hiển thị phần chữ câu chuyện</span>
+                    </div>
+                    <span id="youtube-status" class="text-secondary small"></span>
+                </div>
+                <div class="input-group input-group-sm">
+                    <input type="url" id="youtube-url-input" class="form-control" placeholder="VD: https://www.youtube.com/watch?v=dQw4w9WgXcQ hoặc https://youtu.be/dQw4w9WgXcQ">
+                    <button type="button" class="btn btn-primary text-nowrap" id="youtube-save-btn">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu
+                    </button>
+                    <button type="button" class="btn btn-outline-danger text-nowrap" id="youtube-delete-btn" disabled>
+                        <i class="fa-solid fa-trash-can me-1"></i>Xóa
+                    </button>
+                </div>
+                <div id="youtube-preview-wrap" class="ratio ratio-16x9 rounded-3 overflow-hidden mt-3 d-none"></div>
+            </div>
         </div>
     </div>
 
@@ -294,6 +361,15 @@
                 ],
             },
             {
+                category: 'background-slideshow',
+                title: 'Ảnh nền mờ slideshow',
+                slots: [
+                    { slot: 'background-1', category: 'background-1', label: 'Ảnh nền mờ 1', defaultSrc: null },
+                    { slot: 'background-2', category: 'background-2', label: 'Ảnh nền mờ 2', defaultSrc: null },
+                    { slot: 'background-3', category: 'background-3', label: 'Ảnh nền mờ 3', defaultSrc: null },
+                ],
+            },
+            {
                 category: 'groom',
                 title: 'Chú rể',
                 slots: [
@@ -339,6 +415,8 @@
         const photosManager = document.getElementById('photos-manager');
         const photosAlert = document.getElementById('photos-alert');
         const refreshPhotosBtn = document.getElementById('refresh-photos-btn');
+        const refreshMusicBtn = document.getElementById('refresh-music-btn');
+        const refreshYoutubeBtn = document.getElementById('refresh-youtube-btn');
 
         const showPhotosAlert = (message, type = 'danger') => {
             if (!message) {
@@ -439,7 +517,8 @@
         const renderPhotos = (manifest) => {
             photosManager.innerHTML = PHOTO_CATEGORIES.map((group) => {
                 const rowsHtml = group.slots.map((item) => {
-                    const blobUrl = getManifestSlotUrl(manifest, group.category, item.slot);
+                    const slotCategory = item.category || group.category;
+                    const blobUrl = getManifestSlotUrl(manifest, slotCategory, item.slot);
                     const previewUrl = blobUrl || item.defaultSrc;
                     const inputId = `file-${escapeHtml(item.slot)}`;
 
@@ -466,11 +545,11 @@
                                 </div>
                             </div>
                             <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                                <input type="file" id="${inputId}" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" data-category="${escapeHtml(group.category)}" data-slot="${escapeHtml(item.slot)}">
+                                <input type="file" id="${inputId}" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" data-category="${escapeHtml(slotCategory)}" data-slot="${escapeHtml(item.slot)}">
                                 <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 text-nowrap" data-upload-trigger="${inputId}">
                                     <i class="fa-solid fa-upload me-1"></i>Chọn ảnh
                                 </button>
-                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap" data-delete-category="${escapeHtml(group.category)}" data-delete-slot="${escapeHtml(item.slot)}" ${blobUrl ? '' : 'disabled'}>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap" data-delete-category="${escapeHtml(slotCategory)}" data-delete-slot="${escapeHtml(item.slot)}" ${blobUrl ? '' : 'disabled'}>
                                     <i class="fa-solid fa-trash-can me-1"></i>Xóa
                                 </button>
                             </div>
@@ -508,18 +587,26 @@
 
         const loadPhotos = async () => {
             refreshPhotosBtn.disabled = true;
+            refreshMusicBtn.disabled = true;
+            refreshYoutubeBtn.disabled = true;
             try {
                 const res = await fetch('/api/photos', { cache: 'no-store' });
                 const data = await parseApiResponse(res);
                 if (!res.ok) {
                     showPhotosAlert(data.error || 'Không thể tải danh sách ảnh.');
-                    return;
+                    return null;
                 }
                 renderPhotos(data);
+                renderMusic(data);
+                renderYoutube(data);
+                return data;
             } catch {
                 showPhotosAlert('Không kết nối được tới /api/photos. Hãy kiểm tra lại trên Vercel.');
+                return null;
             } finally {
                 refreshPhotosBtn.disabled = false;
+                refreshMusicBtn.disabled = false;
+                refreshYoutubeBtn.disabled = false;
             }
         };
 
@@ -645,6 +732,462 @@
 
         refreshPhotosBtn.addEventListener('click', () => {
             showPhotosAlert('');
+            loadPhotos();
+        });
+
+        // Quản lý nhạc nền (Vercel Blob Client Upload)
+        const MAX_MUSIC_BYTES = 30 * 1024 * 1024;
+        const ALLOWED_MUSIC_MIME = new Set([
+            'audio/mpeg',
+            'audio/mp3',
+            'audio/x-mpeg',
+            'audio/mpeg3',
+            'audio/x-mpeg-3',
+        ]);
+
+        const musicAlert = document.getElementById('music-alert');
+        const musicCurrentLabel = document.getElementById('music-current-label');
+        const musicBadge = document.getElementById('music-badge');
+        const musicStatus = document.getElementById('music-status');
+        const musicPreview = document.getElementById('music-preview');
+        const musicFileInput = document.getElementById('music-file-input');
+        const musicUploadBtn = document.getElementById('music-upload-btn');
+        const musicDeleteBtn = document.getElementById('music-delete-btn');
+
+        let currentMusicUrl = null;
+
+        const showMusicAlert = (message, type = 'danger') => {
+            if (!message) {
+                musicAlert.className = 'alert d-none small py-2 px-3 rounded-3';
+                musicAlert.textContent = '';
+                return;
+            }
+            musicAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
+            musicAlert.textContent = message;
+        };
+
+        const extractMusicName = (url) => {
+            try {
+                const pathname = new URL(url, window.location.origin).pathname;
+                const rawName = decodeURIComponent(pathname.split('/').pop() || '');
+                return rawName.replace(/^\d{10,15}-/, '') || rawName;
+            } catch {
+                return '';
+            }
+        };
+
+        const sanitizeMusicFileName = (rawName) => {
+            const baseInput = String(rawName || '').split(/[\\/]/).pop() || '';
+            const lastDot = baseInput.lastIndexOf('.');
+            const namePart = lastDot > 0 ? baseInput.slice(0, lastDot) : baseInput;
+            const normalized = namePart
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'D')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9_-]+/g, '-')
+                .replace(/-+/g, '-')
+                .replace(/^[-_]+|[-_]+$/g, '')
+                .slice(0, 80);
+
+            return `${normalized || 'music'}.mp3`;
+        };
+
+        const setMusicBusy = (busy, statusText = '') => {
+            musicUploadBtn.disabled = busy;
+            musicFileInput.disabled = busy;
+            refreshMusicBtn.disabled = busy;
+            musicDeleteBtn.disabled = busy || !currentMusicUrl;
+            musicStatus.textContent = statusText;
+        };
+
+        const renderMusic = (manifest) => {
+            const url = typeof manifest?.music === 'string' && manifest.music.trim()
+                ? manifest.music.trim()
+                : null;
+            currentMusicUrl = url;
+
+            if (url) {
+                const songName = extractMusicName(url) || 'nhac-nen.mp3';
+                musicCurrentLabel.textContent = `Bài hiện tại: ${songName}`;
+                musicBadge.className = 'badge text-bg-success rounded-pill';
+                musicBadge.textContent = 'Đã tải lên';
+                musicDeleteBtn.disabled = false;
+                if (musicPreview.getAttribute('src') !== url) {
+                    musicPreview.setAttribute('src', url);
+                }
+                musicPreview.classList.remove('d-none');
+            } else {
+                musicCurrentLabel.textContent = 'Đang dùng nhạc mặc định (pure-love-304010.mp3)';
+                musicBadge.className = 'badge text-bg-secondary rounded-pill';
+                musicBadge.textContent = 'Mặc định';
+                musicDeleteBtn.disabled = true;
+                musicPreview.pause();
+                musicPreview.removeAttribute('src');
+                musicPreview.load();
+                musicPreview.classList.add('d-none');
+            }
+            musicStatus.textContent = '';
+        };
+
+        const waitForMusicManifestSync = async (expectedUrl) => {
+            for (let attempt = 0; attempt < 5; attempt++) {
+                await new Promise((resolve) => setTimeout(resolve, 450));
+                try {
+                    const res = await fetch('/api/photos', { cache: 'no-store' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data?.music === expectedUrl) {
+                            return data;
+                        }
+                    }
+                } catch {
+                    // ignore transient polling error
+                }
+            }
+
+            const confirmRes = await fetch('/api/music', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-admin-password': adminPassword,
+                },
+                body: JSON.stringify({ url: expectedUrl }),
+            });
+            const confirmData = await parseApiResponse(confirmRes);
+            if (!confirmRes.ok) {
+                throw new Error(confirmData.error || 'Không thể lưu URL nhạc nền vào hệ thống.');
+            }
+            return confirmData.manifest;
+        };
+
+        const formatMusicUploadError = (err) => {
+            const msg = String(err?.message || '');
+            if (msg.includes('retrieve the client token')) {
+                return 'Không thể cấp quyền tải nhạc lên. Vui lòng kiểm tra mật khẩu quản trị hoặc cấu hình Vercel Blob.';
+            }
+            if (msg.includes('too large') || msg.includes('maximum')) {
+                return 'Tệp nhạc vượt quá giới hạn tối đa 30MB.';
+            }
+            if (msg.includes('Content type')) {
+                return 'Định dạng tệp không được hỗ trợ. Chỉ chấp nhận tệp âm thanh MP3.';
+            }
+            return msg || 'Tải nhạc lên thất bại. Vui lòng thử lại.';
+        };
+
+        const handleMusicUpload = async (file) => {
+            if (!file) {
+                return;
+            }
+
+            const mime = (file.type || '').toLowerCase();
+            const extOk = /\.mp3$/i.test(file.name || '');
+            const mimeAllowed = !mime || ALLOWED_MUSIC_MIME.has(mime);
+            if (!extOk || !mimeAllowed) {
+                showMusicAlert(`Tệp "${file.name}" không đúng định dạng. Chỉ chấp nhận file âm thanh MP3 (.mp3).`);
+                return;
+            }
+
+            if (file.size <= 0) {
+                showMusicAlert('Tệp nhạc rỗng hoặc không hợp lệ.');
+                return;
+            }
+
+            if (file.size > MAX_MUSIC_BYTES) {
+                const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+                showMusicAlert(`Tệp nhạc "${file.name}" quá lớn (${sizeMb}MB). Giới hạn tối đa là 30MB.`);
+                return;
+            }
+
+            if (!window.vercelBlobClient || typeof window.vercelBlobClient.upload !== 'function') {
+                showMusicAlert('Không tải được trình upload Vercel Blob. Vui lòng chạy npm run build và tải lại trang.');
+                return;
+            }
+
+            showMusicAlert('');
+            setMusicBusy(true, 'Đang chuẩn bị tải lên...');
+
+            try {
+                const safeName = sanitizeMusicFileName(file.name);
+                const pathname = `music/${Date.now()}-${safeName}`;
+
+                const blob = await window.vercelBlobClient.upload(pathname, file, {
+                    access: 'public',
+                    handleUploadUrl: '/api/music',
+                    headers: {
+                        'x-admin-password': adminPassword,
+                    },
+                    contentType: 'audio/mpeg',
+                    multipart: file.size > 8 * 1024 * 1024,
+                    onUploadProgress: (evt) => {
+                        const pct = typeof evt?.percentage === 'number' ? Math.round(evt.percentage) : 0;
+                        musicStatus.textContent = `Đang tải lên... ${pct}%`;
+                    },
+                });
+
+                setMusicBusy(true, 'Đang lưu cấu hình nhạc nền...');
+                const syncedManifest = await waitForMusicManifestSync(blob.url);
+                renderMusic(syncedManifest);
+                showMusicAlert(`Đã cập nhật nhạc nền "${safeName}".`, 'success');
+            } catch (err) {
+                showMusicAlert(formatMusicUploadError(err));
+                await loadPhotos();
+            } finally {
+                setMusicBusy(false, '');
+            }
+        };
+
+        const handleMusicDelete = async () => {
+            if (!confirm('Bạn chắc chắn muốn xóa nhạc nền đã tải lên và quay về nhạc mặc định?')) {
+                return;
+            }
+            showMusicAlert('');
+            setMusicBusy(true, 'Đang xóa nhạc nền...');
+
+            try {
+                const res = await fetch('/api/music', {
+                    method: 'DELETE',
+                    headers: { 'x-admin-password': adminPassword },
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showMusicAlert(data.error || 'Xóa nhạc nền thất bại.');
+                    await loadPhotos();
+                    return;
+                }
+                renderMusic(data.manifest || { music: null });
+                showMusicAlert('Đã xóa nhạc nền, quay về nhạc mặc định.', 'success');
+            } catch {
+                showMusicAlert('Lỗi mạng khi xóa nhạc nền.');
+            } finally {
+                setMusicBusy(false, '');
+            }
+        };
+
+        musicUploadBtn.addEventListener('click', () => musicFileInput.click());
+        musicFileInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            handleMusicUpload(file);
+        });
+        musicDeleteBtn.addEventListener('click', handleMusicDelete);
+        refreshMusicBtn.addEventListener('click', () => {
+            showMusicAlert('');
+            loadPhotos();
+        });
+
+        // Quản lý Video câu chuyện YouTube
+        const YOUTUBE_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
+        const youtubeAlert = document.getElementById('youtube-alert');
+        const youtubeBadge = document.getElementById('youtube-badge');
+        const youtubeCurrentId = document.getElementById('youtube-current-id');
+        const youtubeStatus = document.getElementById('youtube-status');
+        const youtubeUrlInput = document.getElementById('youtube-url-input');
+        const youtubeSaveBtn = document.getElementById('youtube-save-btn');
+        const youtubeDeleteBtn = document.getElementById('youtube-delete-btn');
+        const youtubePreviewWrap = document.getElementById('youtube-preview-wrap');
+
+        let currentYoutubeId = null;
+
+        const showYoutubeAlert = (message, type = 'danger') => {
+            if (!message) {
+                youtubeAlert.className = 'alert d-none small py-2 px-3 rounded-3';
+                youtubeAlert.textContent = '';
+                return;
+            }
+            youtubeAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
+            youtubeAlert.textContent = message;
+        };
+
+        const normalizeYoutubeUrlInput = (trimmed) => {
+            if (trimmed.startsWith('//')) {
+                return `https:${trimmed}`;
+            }
+            if (/^https?:\/\//i.test(trimmed)) {
+                return trimmed;
+            }
+            if (/^(?:(?:www\.|m\.)?youtube\.com\/watch|(?:www\.)?youtu\.be\/)/i.test(trimmed)) {
+                return `https://${trimmed}`;
+            }
+            return trimmed;
+        };
+
+        const extractYoutubeVideoId = (rawInput) => {
+            const trimmed = String(rawInput || '').trim();
+            if (!trimmed) {
+                return { ok: false, error: 'Vui lòng nhập link YouTube.' };
+            }
+
+            const withProtocol = normalizeYoutubeUrlInput(trimmed);
+
+            let parsed;
+            try {
+                parsed = new URL(withProtocol);
+            } catch {
+                return {
+                    ok: false,
+                    error: 'Link YouTube không đúng định dạng. Chỉ chấp nhận link dạng youtube.com/watch?v=... hoặc youtu.be/...',
+                };
+            }
+
+            if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+                return {
+                    ok: false,
+                    error: 'Link YouTube phải bắt đầu bằng http:// hoặc https://.',
+                };
+            }
+
+            const host = parsed.hostname.toLowerCase();
+            let videoId = '';
+
+            if (host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com') {
+                if (parsed.pathname !== '/watch') {
+                    return {
+                        ok: false,
+                        error: 'Link YouTube không hợp lệ. Chỉ chấp nhận link dạng youtube.com/watch?v=... hoặc youtu.be/...',
+                    };
+                }
+                videoId = parsed.searchParams.get('v') || '';
+            } else if (host === 'youtu.be' || host === 'www.youtu.be') {
+                const match = /^\/([A-Za-z0-9_-]{11})$/.exec(parsed.pathname);
+                if (!match) {
+                    return {
+                        ok: false,
+                        error: 'Link youtu.be không hợp lệ. Mã video YouTube phải gồm đúng 11 ký tự.',
+                    };
+                }
+                videoId = match[1];
+            } else {
+                return {
+                    ok: false,
+                    error: 'Link không thuộc YouTube. Chỉ chấp nhận link dạng youtube.com/watch?v=... hoặc youtu.be/...',
+                };
+            }
+
+            if (!YOUTUBE_ID_REGEX.test(videoId)) {
+                return {
+                    ok: false,
+                    error: 'Mã video YouTube (v=...) không hợp lệ, phải gồm đúng 11 ký tự.',
+                };
+            }
+
+            return { ok: true, videoId };
+        };
+
+        const setYoutubeBusy = (busy, statusText = '') => {
+            youtubeSaveBtn.disabled = busy;
+            youtubeUrlInput.disabled = busy;
+            refreshYoutubeBtn.disabled = busy;
+            youtubeDeleteBtn.disabled = busy || !currentYoutubeId;
+            youtubeStatus.textContent = statusText;
+        };
+
+        const renderYoutube = (manifest) => {
+            const rawId = typeof manifest?.youtube === 'string' ? manifest.youtube.trim() : '';
+            const videoId = YOUTUBE_ID_REGEX.test(rawId) ? rawId : null;
+            currentYoutubeId = videoId;
+
+            if (videoId) {
+                youtubeBadge.className = 'badge text-bg-success rounded-pill';
+                youtubeBadge.textContent = 'Đang bật';
+                youtubeCurrentId.textContent = `ID: ${videoId}`;
+                youtubeUrlInput.value = `https://www.youtube.com/watch?v=${videoId}`;
+                youtubeDeleteBtn.disabled = false;
+
+                const iframe = document.createElement('iframe');
+                iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0`;
+                iframe.title = 'Xem trước Video YouTube';
+                iframe.loading = 'lazy';
+                iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+                iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+                iframe.allowFullscreen = true;
+                iframe.className = 'w-100 h-100 border-0';
+                youtubePreviewWrap.replaceChildren(iframe);
+                youtubePreviewWrap.classList.remove('d-none');
+            } else {
+                youtubeBadge.className = 'badge text-bg-secondary rounded-pill';
+                youtubeBadge.textContent = 'Chưa có video';
+                youtubeCurrentId.textContent = 'Trang thiệp sẽ chỉ hiển thị phần chữ câu chuyện';
+                youtubeUrlInput.value = '';
+                youtubeDeleteBtn.disabled = true;
+                youtubePreviewWrap.replaceChildren();
+                youtubePreviewWrap.classList.add('d-none');
+            }
+            youtubeStatus.textContent = '';
+        };
+
+        const handleYoutubeSave = async () => {
+            const rawUrl = youtubeUrlInput.value.trim();
+            const parsed = extractYoutubeVideoId(rawUrl);
+            if (!parsed.ok) {
+                showYoutubeAlert(parsed.error);
+                return;
+            }
+
+            showYoutubeAlert('');
+            setYoutubeBusy(true, 'Đang lưu...');
+
+            try {
+                const res = await fetch('/api/youtube', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword,
+                    },
+                    body: JSON.stringify({ url: rawUrl }),
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showYoutubeAlert(data.error || 'Lưu link YouTube thất bại.');
+                    return;
+                }
+                renderYoutube(data.manifest || { youtube: data.youtube });
+                showYoutubeAlert(`Đã lưu video YouTube (ID: ${data.youtube}).`, 'success');
+            } catch {
+                showYoutubeAlert('Lỗi mạng khi lưu link YouTube.');
+            } finally {
+                setYoutubeBusy(false, '');
+            }
+        };
+
+        const handleYoutubeDelete = async () => {
+            if (!confirm('Bạn chắc chắn muốn xóa video YouTube này?')) {
+                return;
+            }
+
+            showYoutubeAlert('');
+            setYoutubeBusy(true, 'Đang xóa...');
+
+            try {
+                const res = await fetch('/api/youtube', {
+                    method: 'DELETE',
+                    headers: { 'x-admin-password': adminPassword },
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showYoutubeAlert(data.error || 'Xóa video YouTube thất bại.');
+                    return;
+                }
+                renderYoutube(data.manifest || { youtube: null });
+                showYoutubeAlert('Đã xóa video YouTube.', 'success');
+            } catch {
+                showYoutubeAlert('Lỗi mạng khi xóa video YouTube.');
+            } finally {
+                setYoutubeBusy(false, '');
+            }
+        };
+
+        youtubeSaveBtn.addEventListener('click', handleYoutubeSave);
+        youtubeDeleteBtn.addEventListener('click', handleYoutubeDelete);
+        youtubeUrlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleYoutubeSave();
+            }
+        });
+        refreshYoutubeBtn.addEventListener('click', () => {
+            showYoutubeAlert('');
             loadPhotos();
         });
 

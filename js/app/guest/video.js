@@ -15,8 +15,19 @@ export const video = (() => {
      */
     const load = () => {
         const wrap = document.getElementById('video-love-stroy');
-        if (!wrap || !wrap.hasAttribute('data-src')) {
-            wrap?.remove();
+        if (!wrap) {
+            progress.complete('video', true);
+            return Promise.resolve();
+        }
+
+        if (wrap.getAttribute('data-video-mode') === 'youtube' || wrap.querySelector('iframe')) {
+            document.getElementById('video-love-stroy-loading')?.remove();
+            progress.complete('video', true);
+            return Promise.resolve();
+        }
+
+        if (!wrap.hasAttribute('data-src')) {
+            wrap.remove();
             progress.complete('video', true);
             return Promise.resolve();
         }

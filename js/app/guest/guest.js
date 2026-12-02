@@ -524,9 +524,11 @@ export const guest = (() => {
         if (!token || token.length <= 0) {
             initLocalGuestbook();
 
-            vid.load();
-            photos.apply().finally(() => img.load());
-            aud.load();
+            photos.apply().finally(() => {
+                img.load();
+                vid.load();
+                aud.load();
+            });
             lib.load({ confetti: document.body.getAttribute('data-confetti') === 'true' });
         }
 
@@ -536,21 +538,26 @@ export const guest = (() => {
             progress.add();
             progress.add();
 
+            const manifestPromise = photos.apply();
+
             // if don't have data-src.
             if (!img.hasDataSrc()) {
-                photos.apply().finally(() => img.load());
+                manifestPromise.finally(() => img.load());
             }
 
             session.guest(params.get('k') ?? token).then(({ data }) => {
                 document.dispatchEvent(new Event('undangan.session'));
                 progress.complete('config');
 
-                if (img.hasDataSrc()) {
-                    photos.apply().finally(() => img.load());
-                }
+                manifestPromise.finally(() => {
+                    if (img.hasDataSrc()) {
+                        img.load();
+                    }
 
-                vid.load();
-                aud.load();
+                    vid.load();
+                    aud.load();
+                });
+
                 lib.load({ confetti: data.is_confetti_animation });
 
                 comment.show()
