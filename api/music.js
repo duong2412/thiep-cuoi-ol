@@ -1,8 +1,9 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { del, head } from '@vercel/blob';
-import { handleUpload } from '@vercel/blob/client';
 import { readManifest, writeManifest, checkAdminPassword, parseJsonBody } from './photos.js';
 
 const MAX_MUSIC_BYTES = 30 * 1024 * 1024;
+const CLIENT_TOKEN_TTL_MS = 60 * 60 * 1000;
 const ALLOWED_MUSIC_CONTENT_TYPES = ['audio/mpeg', 'audio/mp3'];
 const ALLOWED_MUSIC_MIME_SET = new Set([
     'audio/mpeg',
@@ -87,6 +88,47 @@ const validateUploadedBlobUrl = (rawUrl) => {
     }
 };
 
+const generateClientToken = ({ token, pathname, callbackUrl, clientPayload }) => {
+    const [, , , storeId = ''] = String(token || '').split('_');
+    if (!storeId) {
+        throw new Error('INVALID_BLOB_TOKEN');
+    }
+
+    const validUntil = Date.now() + CLIENT_TOKEN_TTL_MS;
+    const payload = {
+        pathname,
+        allowedContentTypes: ALLOWED_MUSIC_CONTENT_TYPES,
+        maximumSizeInBytes: MAX_MUSIC_BYTES,
+        addRandomSuffix: false,
+        allowOverwrite: false,
+        validUntil,
+        ...(callbackUrl ? {
+            onUploadCompleted: {
+                callbackUrl,
+                tokenPayload: clientPayload ?? null,
+            },
+        } : {}),
+    };
+
+    const payloadBase64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64');
+    const signatureHex = createHmac('sha256', token).update(payloadBase64).digest('hex');
+    const encoded = Buffer.from(`${signatureHex}.${payloadBase64}`, 'utf8').toString('base64');
+    return `vercel_blob_client_${storeId}_${encoded}`;
+};
+
+const verifyCallbackSignature = ({ token, signature, rawBody }) => {
+    if (typeof signature !== 'string' || !signature) {
+        return false;
+    }
+    const expectedHex = createHmac('sha256', token).update(rawBody).digest('hex');
+    const expectedBuf = Buffer.from(expectedHex, 'utf8');
+    const receivedBuf = Buffer.from(signature, 'utf8');
+    if (expectedBuf.length !== receivedBuf.length) {
+        return false;
+    }
+    return timingSafeEqual(expectedBuf, receivedBuf);
+};
+
 export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
 
@@ -99,46 +141,74 @@ export default async function handler(req, res) {
                 return res.status(400).json({ error: 'Dữ liệu gửi lên không đúng định dạng JSON.' });
             }
 
-            if (body?.type !== 'blob.upload-completed') {
+            const eventType = body?.type;
+
+            if (eventType !== 'blob.upload-completed') {
                 const auth = checkAdminPassword(req);
                 if (!auth.ok) {
                     return res.status(auth.code).json({ error: auth.error });
                 }
             }
 
-            if (!process.env.BLOB_READ_WRITE_TOKEN) {
+            const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+            if (!blobToken) {
                 return res.status(503).json({
                     error: 'Chưa cấu hình Vercel Blob (BLOB_READ_WRITE_TOKEN).',
                 });
             }
 
-            const callbackUrl = resolveCallbackUrl(req);
+            if (eventType === 'blob.generate-client-token') {
+                const pathname = body?.payload?.pathname;
+                if (!isValidMusicPathname(pathname)) {
+                    return res.status(400).json({
+                        error: 'Chỉ chấp nhận tải lên tệp nhạc định dạng .mp3.',
+                    });
+                }
 
-            const jsonResponse = await handleUpload({
-                body,
-                request: req,
-                onBeforeGenerateToken: (pathname) => {
-                    if (!isValidMusicPathname(pathname)) {
-                        throw new Error('Chỉ chấp nhận tải lên tệp nhạc định dạng .mp3.');
-                    }
+                const callbackUrl = resolveCallbackUrl(req);
+                const clientToken = generateClientToken({
+                    token: blobToken,
+                    pathname,
+                    callbackUrl,
+                    clientPayload: body?.payload?.clientPayload,
+                });
 
-                    return {
-                        allowedContentTypes: ALLOWED_MUSIC_CONTENT_TYPES,
-                        maximumSizeInBytes: MAX_MUSIC_BYTES,
-                        addRandomSuffix: false,
-                        allowOverwrite: false,
-                        ...(callbackUrl ? { callbackUrl } : {}),
-                    };
-                },
-                onUploadCompleted: async ({ blob }) => {
-                    if (!blob?.url) {
-                        throw new Error('Không nhận được URL file nhạc từ Vercel Blob.');
-                    }
-                    await saveMusicUrlToManifest(blob.url);
-                },
-            });
+                return res.status(200).json({
+                    type: 'blob.generate-client-token',
+                    clientToken,
+                });
+            }
 
-            return res.status(200).json(jsonResponse);
+            if (eventType === 'blob.upload-completed') {
+                const rawSigHeader = req.headers['x-vercel-signature'];
+                const signature = Array.isArray(rawSigHeader)
+                    ? String(rawSigHeader[0] || '').trim()
+                    : String(rawSigHeader || '').trim();
+                const rawBody = typeof req.body === 'string'
+                    ? req.body
+                    : (Buffer.isBuffer(req.body) ? req.body.toString('utf8') : JSON.stringify(body));
+
+                if (!signature || !verifyCallbackSignature({ token: blobToken, signature, rawBody })) {
+                    return res.status(401).json({
+                        error: 'Chữ ký callback Vercel Blob không hợp lệ.',
+                    });
+                }
+
+                const blobUrl = body?.payload?.blob?.url;
+                if (!blobUrl) {
+                    return res.status(400).json({
+                        error: 'Không nhận được URL file nhạc từ Vercel Blob.',
+                    });
+                }
+
+                await saveMusicUrlToManifest(blobUrl);
+                return res.status(200).json({
+                    type: 'blob.upload-completed',
+                    response: 'ok',
+                });
+            }
+
+            return res.status(400).json({ error: 'Loại sự kiện tải lên không hợp lệ.' });
         }
 
         if (req.method === 'PUT') {
@@ -207,6 +277,11 @@ export default async function handler(req, res) {
         if (err.message === 'STORAGE_NOT_CONFIGURED') {
             return res.status(503).json({
                 error: 'Chưa kết nối Upstash Redis (Storage) trên Vercel.',
+            });
+        }
+        if (err.message === 'INVALID_BLOB_TOKEN') {
+            return res.status(503).json({
+                error: 'Cấu hình Vercel Blob (BLOB_READ_WRITE_TOKEN) không hợp lệ.',
             });
         }
         const msg = String(err?.message || '');

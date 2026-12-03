@@ -41,6 +41,12 @@
             height: 100%;
             object-fit: cover;
         }
+        .photo-preview-box--qr {
+            background-color: #ffffff;
+        }
+        .photo-preview-box--qr img {
+            object-fit: contain;
+        }
     </style>
 </head>
 
@@ -119,7 +125,7 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-images me-2 text-primary"></i>Quản lý ảnh</h2>
-                    <small class="text-secondary">Hỗ trợ JPG, JPEG, PNG, WEBP, GIF. Ảnh lớn sẽ tự nén về tối đa 1920px trước khi tải lên (giới hạn 3MB áp dụng cho ảnh sau khi nén); riêng mã QR và GIF giữ nguyên file gốc (tối đa 3MB).</small>
+                    <small class="text-secondary">Hỗ trợ JPG, JPEG, PNG, WEBP, GIF. Ảnh lớn sẽ tự nén về tối đa 1920px trước khi tải lên (giới hạn 3MB áp dụng cho ảnh sau khi nén); riêng ảnh GIF giữ nguyên file gốc (tối đa 3MB).</small>
                 </div>
                 <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-photos-btn">
                     <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
@@ -236,7 +242,7 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-building-columns me-2 text-success"></i>Thông tin ngân hàng mừng cưới</h2>
-                    <small class="text-secondary">Cập nhật tên ngân hàng, số tài khoản (tối đa 30 ký tự, tự bỏ khoảng trắng) và tên chủ tài khoản cho nhà trai, nhà gái.</small>
+                    <small class="text-secondary">Cập nhật tên ngân hàng, số tài khoản (tối đa 30 ký tự, tự bỏ khoảng trắng), tên chủ tài khoản và ảnh mã QR (JPG, PNG, WEBP, GIF; giữ nguyên file gốc, tối đa 3MB) cho nhà trai, nhà gái.</small>
                 </div>
                 <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-bank-btn">
                     <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
@@ -252,7 +258,8 @@
                         <label class="form-label small fw-medium mb-1" for="groom-account-input">Số tài khoản nhà trai</label>
                         <input type="text" id="groom-account-input" class="form-control form-control-sm mb-2" maxlength="30" placeholder="VD: 0123456789012">
                         <label class="form-label small fw-medium mb-1" for="groom-holder-input">Tên chủ tài khoản nhà trai</label>
-                        <input type="text" id="groom-holder-input" class="form-control form-control-sm" maxlength="100" placeholder="VD: Vũ Huynh">
+                        <input type="text" id="groom-holder-input" class="form-control form-control-sm mb-3" maxlength="100" placeholder="VD: Vũ Huynh">
+                        <div id="bank-qr-groom"></div>
                     </div>
                     <div class="col-12 col-md-6">
                         <h3 class="h6 fw-bold mb-2">Nhà Gái</h3>
@@ -261,7 +268,8 @@
                         <label class="form-label small fw-medium mb-1" for="bride-account-input">Số tài khoản nhà gái</label>
                         <input type="text" id="bride-account-input" class="form-control form-control-sm mb-2" maxlength="30" placeholder="VD: 19034567890123">
                         <label class="form-label small fw-medium mb-1" for="bride-holder-input">Tên chủ tài khoản nhà gái</label>
-                        <input type="text" id="bride-holder-input" class="form-control form-control-sm" maxlength="100" placeholder="VD: Quỳnh Như">
+                        <input type="text" id="bride-holder-input" class="form-control form-control-sm mb-3" maxlength="100" placeholder="VD: Quỳnh Như">
+                        <div id="bank-qr-bride"></div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2 mt-3">
@@ -506,14 +514,6 @@
                 ],
             },
             {
-                category: 'donate',
-                title: 'Mừng cưới (QR)',
-                slots: [
-                    { slot: 'donate-groom', label: 'Ảnh mã QR Nhà Trai (Vũ Huynh)', defaultSrc: null },
-                    { slot: 'donate', label: 'Ảnh mã QR Nhà Gái (Quỳnh Như)', defaultSrc: './assets/images/donate.png' },
-                ],
-            },
-            {
                 category: 'album',
                 title: 'Album ảnh cưới (10 ảnh)',
                 slots: [
@@ -531,12 +531,32 @@
             },
         ];
 
+        const BANK_QR_SLOTS = [
+            {
+                containerId: 'bank-qr-groom',
+                category: 'donate',
+                slot: 'donate-groom',
+                label: 'Ảnh mã QR Nhà Trai',
+                defaultSrc: null,
+            },
+            {
+                containerId: 'bank-qr-bride',
+                category: 'donate',
+                slot: 'donate',
+                label: 'Ảnh mã QR Nhà Gái',
+                defaultSrc: './assets/images/donate.png',
+            },
+        ];
+
         const photosManager = document.getElementById('photos-manager');
+        const bankQrContainers = BANK_QR_SLOTS.map((item) => document.getElementById(item.containerId)).filter(Boolean);
         const photosAlert = document.getElementById('photos-alert');
         const refreshPhotosBtn = document.getElementById('refresh-photos-btn');
         const refreshMusicBtn = document.getElementById('refresh-music-btn');
         const refreshYoutubeBtn = document.getElementById('refresh-youtube-btn');
         const refreshLocationsBtn = document.getElementById('refresh-locations-btn');
+
+        const isQrSlotName = (slot) => slot === 'donate' || slot === 'donate-groom';
 
         const showPhotosAlert = (message, type = 'danger') => {
             if (!message) {
@@ -546,6 +566,14 @@
             }
             photosAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
             photosAlert.textContent = message;
+        };
+
+        const showSlotAlert = (slot, message, type = 'danger') => {
+            if (isQrSlotName(slot)) {
+                showBankAlert(message, type);
+                return;
+            }
+            showPhotosAlert(message, type);
         };
 
         const getManifestSlotUrl = (manifest, category, slot) => {
@@ -686,8 +714,56 @@
             }).join('');
         };
 
+        const renderBankQr = (manifest) => {
+            BANK_QR_SLOTS.forEach((item) => {
+                const container = document.getElementById(item.containerId);
+                if (!container) {
+                    return;
+                }
+                const blobUrl = getManifestSlotUrl(manifest, item.category, item.slot);
+                const previewUrl = blobUrl || item.defaultSrc;
+                const inputId = `file-${escapeHtml(item.slot)}`;
+
+                const previewHtml = previewUrl
+                    ? `<img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(item.label)}">`
+                    : '<i class="fa-solid fa-qrcode text-secondary fa-lg"></i>';
+
+                const badgeHtml = blobUrl
+                    ? '<span class="badge text-bg-success rounded-pill">Đã tải lên</span>'
+                    : (item.defaultSrc
+                        ? '<span class="badge text-bg-secondary rounded-pill">Mặc định</span>'
+                        : '<span class="badge text-bg-secondary rounded-pill">Chưa có QR</span>');
+
+                container.innerHTML = `
+                    <div class="border rounded-3 p-2 bg-light" data-slot-row="${escapeHtml(item.slot)}">
+                        <div class="small fw-medium mb-2">${escapeHtml(item.label)}</div>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="photo-preview-box photo-preview-box--qr">
+                                ${previewHtml}
+                            </div>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    ${badgeHtml}
+                                    <span class="text-secondary small text-truncate" data-slot-status="${escapeHtml(item.slot)}"></span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap mt-2">
+                                    <input type="file" id="${inputId}" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" data-category="${escapeHtml(item.category)}" data-slot="${escapeHtml(item.slot)}">
+                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 text-nowrap" data-upload-trigger="${inputId}">
+                                        <i class="fa-solid fa-upload me-1"></i>Chọn ảnh
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 text-nowrap" data-delete-category="${escapeHtml(item.category)}" data-delete-slot="${escapeHtml(item.slot)}" ${blobUrl ? '' : 'disabled'}>
+                                        <i class="fa-solid fa-trash-can me-1"></i>Xóa
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        };
+
         const setSlotBusy = (slot, busy, statusText = '') => {
-            const row = photosManager.querySelector(`[data-slot-row="${slot}"]`);
+            const row = adminPanel.querySelector(`[data-slot-row="${slot}"]`);
             if (!row) {
                 return;
             }
@@ -718,6 +794,7 @@
                     return null;
                 }
                 renderPhotos(data);
+                renderBankQr(data);
                 renderMusic(data);
                 renderYoutube(data);
                 renderLocations(data);
@@ -748,21 +825,21 @@
             const mimeOk = ALLOWED_IMAGE_MIME.has(mime);
             const extOk = ALLOWED_IMAGE_EXT.test(file.name || '');
             if (!mimeOk && !extOk) {
-                showPhotosAlert(`Tệp "${file.name}" sai định dạng. Chỉ chấp nhận ảnh JPG, JPEG, PNG, WEBP, GIF.`);
+                showSlotAlert(slot, `Tệp "${file.name}" sai định dạng. Chỉ chấp nhận ảnh JPG, JPEG, PNG, WEBP, GIF.`);
                 return;
             }
 
-            const isQrSlot = slot === 'donate' || slot === 'donate-groom';
+            const isQrSlot = isQrSlotName(slot);
             const isGifFile = mime === 'image/gif' || /\.gif$/i.test(file.name || '');
             const keepOriginal = isQrSlot || isGifFile;
 
             if (keepOriginal && file.size > MAX_PHOTO_BYTES) {
                 const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-                showPhotosAlert(`Ảnh "${file.name}" quá lớn (${sizeMb}MB). Giới hạn tối đa là 3MB.`);
+                showSlotAlert(slot, `Ảnh "${file.name}" quá lớn (${sizeMb}MB). Giới hạn tối đa là 3MB.`);
                 return;
             }
 
-            showPhotosAlert('');
+            showSlotAlert(slot, '');
 
             try {
                 let uploadBlob = file;
@@ -792,14 +869,18 @@
                 });
                 const data = await parseApiResponse(res);
                 if (!res.ok) {
-                    showPhotosAlert(data.error || 'Tải ảnh lên thất bại.');
+                    showSlotAlert(slot, data.error || 'Tải ảnh lên thất bại.');
                     await loadPhotos();
                     return;
                 }
-                showPhotosAlert(`Đã cập nhật ảnh cho "${slot}".`, 'success');
+                if (data.manifest) {
+                    renderPhotos(data.manifest);
+                    renderBankQr(data.manifest);
+                }
+                showSlotAlert(slot, `Đã cập nhật ảnh cho "${slot}".`, 'success');
                 await loadPhotos();
             } catch (err) {
-                showPhotosAlert(err?.message || 'Lỗi mạng khi tải ảnh lên.');
+                showSlotAlert(slot, err?.message || 'Lỗi mạng khi tải ảnh lên.');
                 await loadPhotos();
             }
         };
@@ -808,7 +889,7 @@
             if (!confirm('Bạn chắc chắn muốn xóa ảnh này và quay về ảnh mặc định?')) {
                 return;
             }
-            showPhotosAlert('');
+            showSlotAlert(slot, '');
             setSlotBusy(slot, true, 'Đang xóa...');
 
             try {
@@ -822,19 +903,23 @@
                 });
                 const data = await parseApiResponse(res);
                 if (!res.ok) {
-                    showPhotosAlert(data.error || 'Xóa ảnh thất bại.');
+                    showSlotAlert(slot, data.error || 'Xóa ảnh thất bại.');
                     await loadPhotos();
                     return;
                 }
-                showPhotosAlert(`Đã xóa ảnh của "${slot}".`, 'success');
+                if (data.manifest) {
+                    renderPhotos(data.manifest);
+                    renderBankQr(data.manifest);
+                }
+                showSlotAlert(slot, `Đã xóa ảnh của "${slot}".`, 'success');
                 await loadPhotos();
             } catch {
-                showPhotosAlert('Lỗi mạng khi xóa ảnh.');
+                showSlotAlert(slot, 'Lỗi mạng khi xóa ảnh.');
                 await loadPhotos();
             }
         };
 
-        photosManager.addEventListener('click', (e) => {
+        const handleSlotContainerClick = (e) => {
             const uploadBtn = e.target.closest('[data-upload-trigger]');
             if (uploadBtn) {
                 const input = document.getElementById(uploadBtn.dataset.uploadTrigger);
@@ -845,13 +930,18 @@
             if (deleteBtn && !deleteBtn.disabled) {
                 handlePhotoDelete(deleteBtn.dataset.deleteCategory, deleteBtn.dataset.deleteSlot);
             }
-        });
+        };
 
-        photosManager.addEventListener('change', (e) => {
+        const handleSlotContainerChange = (e) => {
             const input = e.target;
-            if (input && input.type === 'file') {
+            if (input && input.type === 'file' && input.dataset.slot && input.dataset.category) {
                 handlePhotoUpload(input);
             }
+        };
+
+        [photosManager, ...bankQrContainers].forEach((container) => {
+            container.addEventListener('click', handleSlotContainerClick);
+            container.addEventListener('change', handleSlotContainerChange);
         });
 
         refreshPhotosBtn.addEventListener('click', () => {
@@ -1519,6 +1609,7 @@
         refreshBankBtn.addEventListener('click', () => {
             showBankAlert('');
             loadBankInfo();
+            loadPhotos();
         });
 
         // Sửa nội dung và ẩn/hiện mục Hạnh Phúc Trăm Năm
