@@ -317,6 +317,37 @@
                 </div>
             </div>
 
+            <!-- Hiệu ứng tuyết và trái tim rơi -->
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-snowflake me-2 text-info"></i>Hiệu ứng tuyết và trái tim rơi</h2>
+                    <small class="text-secondary">Bật hoặc tắt hiệu ứng tuyết trắng và trái tim rơi nhẹ xuyên suốt trang thiệp cưới.</small>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-effects-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+            <div id="effects-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
+            <div class="card card-clean p-3 mb-4">
+                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                    <div>
+                        <div class="fw-semibold small">Tuyết và trái tim rơi nhẹ</div>
+                        <small class="text-secondary">Hiển thị tuyết trắng và trái tim hồng đỏ rơi nhẹ xuyên suốt trang khách.</small>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="effects-snow-hearts-switch" checked>
+                        <label class="form-check-label small" for="effects-snow-hearts-switch">Bật hiệu ứng</label>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="effects-save-btn">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu hiệu ứng
+                    </button>
+                    <span id="effects-status" class="text-secondary small"></span>
+                </div>
+            </div>
+
             <!-- Nội dung các mục -->
             <hr class="my-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -442,6 +473,7 @@
                 loadPhotos();
                 loadVenues();
                 loadBankInfo();
+                loadEffects();
             } catch (err) {
                 showError('Không kết nối được tới /api/wishes. Hãy kiểm tra lại trên Vercel.');
             } finally {
@@ -1755,6 +1787,100 @@
             showBankAlert('');
             loadBankInfo();
             loadPhotos();
+        });
+
+        // Hiệu ứng tuyết và trái tim rơi
+        const refreshEffectsBtn = document.getElementById('refresh-effects-btn');
+        const effectsAlert = document.getElementById('effects-alert');
+        const effectsSnowHeartsSwitch = document.getElementById('effects-snow-hearts-switch');
+        const effectsSaveBtn = document.getElementById('effects-save-btn');
+        const effectsStatus = document.getElementById('effects-status');
+
+        const showEffectsAlert = (message, type = 'danger') => {
+            if (!message) {
+                effectsAlert.className = 'alert d-none small py-2 px-3 rounded-3';
+                effectsAlert.textContent = '';
+                return;
+            }
+            effectsAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
+            effectsAlert.textContent = message;
+        };
+
+        const renderEffects = (payload) => {
+            const effects = payload?.effects;
+            if (!effects || typeof effects !== 'object') {
+                effectsSnowHeartsSwitch.checked = true;
+                return;
+            }
+            effectsSnowHeartsSwitch.checked = effects.snowHearts !== false;
+        };
+
+        const loadEffects = async () => {
+            refreshEffectsBtn.disabled = true;
+            try {
+                const res = await fetch('/api/sections', { cache: 'no-store' });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showEffectsAlert(data.error || 'Không thể tải cấu hình hiệu ứng.');
+                    return null;
+                }
+                renderEffects(data);
+                return data;
+            } catch {
+                showEffectsAlert('Không kết nối được tới /api/sections. Hãy kiểm tra lại trên Vercel.');
+                return null;
+            } finally {
+                refreshEffectsBtn.disabled = false;
+            }
+        };
+
+        const handleEffectsSave = async () => {
+            const snowHearts = effectsSnowHeartsSwitch.checked;
+
+            showEffectsAlert('');
+            effectsStatus.textContent = 'Đang lưu...';
+            effectsSaveBtn.disabled = true;
+            refreshEffectsBtn.disabled = true;
+            effectsSnowHeartsSwitch.disabled = true;
+
+            try {
+                const res = await fetch('/api/sections', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword,
+                    },
+                    body: JSON.stringify({
+                        section: 'effects',
+                        snowHearts,
+                    }),
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showEffectsAlert(data.error || 'Lưu hiệu ứng thất bại.');
+                    return;
+                }
+                renderEffects(data.manifest || { effects: data.effects });
+                showEffectsAlert(
+                    snowHearts
+                        ? 'Đã lưu: bật hiệu ứng tuyết và trái tim rơi.'
+                        : 'Đã lưu: tắt hiệu ứng tuyết và trái tim rơi.',
+                    'success',
+                );
+            } catch {
+                showEffectsAlert('Lỗi mạng khi lưu cấu hình hiệu ứng.');
+            } finally {
+                effectsStatus.textContent = '';
+                effectsSaveBtn.disabled = false;
+                refreshEffectsBtn.disabled = false;
+                effectsSnowHeartsSwitch.disabled = false;
+            }
+        };
+
+        effectsSaveBtn.addEventListener('click', handleEffectsSave);
+        refreshEffectsBtn.addEventListener('click', () => {
+            showEffectsAlert('');
+            loadEffects();
         });
 
         // Sửa nội dung và ẩn/hiện mục Hạnh Phúc Trăm Năm

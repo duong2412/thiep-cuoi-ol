@@ -99,6 +99,10 @@ const createDefaultBankInfo = () => ({
     },
 });
 
+const createDefaultEffects = () => ({
+    snowHearts: true,
+});
+
 const cleanSectionText = (value, fallback, maxLength) => {
     if (typeof value !== 'string') {
         return fallback;
@@ -236,6 +240,17 @@ const normalizeBankInfo = (raw) => {
     };
 };
 
+const normalizeEffects = (raw) => {
+    const defaults = createDefaultEffects();
+    if (!raw || typeof raw !== 'object') {
+        return defaults;
+    }
+
+    return {
+        snowHearts: typeof raw.snowHearts === 'boolean' ? raw.snowHearts : defaults.snowHearts,
+    };
+};
+
 const createEmptyManifest = () => ({
     background: null,
     'background-1': null,
@@ -253,6 +268,7 @@ const createEmptyManifest = () => ({
     locations: createDefaultLocations(),
     venues: createDefaultVenues(),
     bankInfo: createDefaultBankInfo(),
+    effects: createDefaultEffects(),
 });
 
 const normalizeManifest = (raw) => {
@@ -280,6 +296,7 @@ const normalizeManifest = (raw) => {
     base.locations = normalizeLocations(raw.locations);
     base.venues = normalizeVenues(raw.venues);
     base.bankInfo = normalizeBankInfo(raw.bankInfo);
+    base.effects = normalizeEffects(raw.effects);
 
     return base;
 };
@@ -504,6 +521,8 @@ export {
     normalizeVenues,
     createDefaultBankInfo,
     normalizeBankInfo,
+    createDefaultEffects,
+    normalizeEffects,
 };
 
 export default async function handler(req, res) {

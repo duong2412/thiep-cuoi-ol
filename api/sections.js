@@ -1,4 +1,4 @@
-import { readManifest, writeManifest, checkAdminPassword, parseJsonBody, normalizeSections, normalizeLocations, normalizeVenues, normalizeBankInfo } from './photos.js';
+import { readManifest, writeManifest, checkAdminPassword, parseJsonBody, normalizeSections, normalizeLocations, normalizeVenues, normalizeBankInfo, normalizeEffects } from './photos.js';
 
 const SECTION_FIELDS = {
     blog: ['title', 'quote1Text', 'quote1Author', 'quote2Text', 'quote2Author'],
@@ -15,6 +15,7 @@ export default async function handler(req, res) {
                 locations: manifest.locations,
                 venues: manifest.venues,
                 bankInfo: manifest.bankInfo,
+                effects: manifest.effects,
             });
         }
 
@@ -32,8 +33,8 @@ export default async function handler(req, res) {
             }
 
             const section = String(body.section || '').trim();
-            if (section !== 'blog' && section !== 'locations' && section !== 'venues' && section !== 'bank') {
-                return res.status(400).json({ error: 'Mục không hợp lệ (chỉ chấp nhận blog, locations, venues hoặc bank).' });
+            if (section !== 'blog' && section !== 'locations' && section !== 'venues' && section !== 'bank' && section !== 'effects') {
+                return res.status(400).json({ error: 'Mục không hợp lệ (chỉ chấp nhận blog, locations, venues, bank hoặc effects).' });
             }
 
             const manifest = await readManifest();
@@ -137,6 +138,25 @@ export default async function handler(req, res) {
                 return res.status(200).json({
                     section: 'bank',
                     bankInfo: savedManifest.bankInfo,
+                    manifest: savedManifest,
+                });
+            }
+
+            if (section === 'effects') {
+                const currentEffects = normalizeEffects(manifest.effects);
+                const nextEffects = {
+                    ...currentEffects,
+                    snowHearts: typeof body.snowHearts === 'boolean'
+                        ? body.snowHearts
+                        : (typeof body.effects?.snowHearts === 'boolean' ? body.effects.snowHearts : currentEffects.snowHearts),
+                };
+
+                manifest.effects = normalizeEffects(nextEffects);
+                const savedManifest = await writeManifest(manifest);
+
+                return res.status(200).json({
+                    section: 'effects',
+                    effects: savedManifest.effects,
                     manifest: savedManifest,
                 });
             }

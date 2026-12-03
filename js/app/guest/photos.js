@@ -1,5 +1,14 @@
 export const photos = (() => {
     const YOUTUBE_ID_REGEX = /^[A-Za-z0-9_-]{11}$/;
+    const EFFECTS_CANVAS_ID = 'wedding-snow-hearts-canvas';
+    const SNOW_COUNT = 40;
+    const HEART_COUNT = 12;
+    const HEART_COLORS = ['#ff6b8b', '#ff85a1', '#e84a70', '#ff4d6d', '#f472b6'];
+
+    /**
+     * @type {object|null}
+     */
+    let effectState = null;
 
     /**
      * @param {object} manifest
@@ -194,6 +203,296 @@ export const photos = (() => {
     };
 
     /**
+     * @returns {boolean}
+     */
+    const isReducedMotion = () => {
+        return typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    };
+
+    /**
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {number} size
+     * @returns {void}
+     */
+    const drawHeartPath = (ctx, size) => {
+        const topCurveHeight = size * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(0, topCurveHeight);
+        ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+        ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.35, 0, size);
+        ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.35, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+        ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+        ctx.closePath();
+    };
+
+    /**
+     * @returns {void}
+     */
+    const stopEffects = () => {
+        if (effectState) {
+            effectState.active = false;
+            if (effectState.rafId !== null) {
+                window.cancelAnimationFrame(effectState.rafId);
+                effectState.rafId = null;
+            }
+            window.removeEventListener('resize', effectState.onResize);
+            document.removeEventListener('visibilitychange', effectState.onVisibilityChange);
+            if (effectState.motionQuery && effectState.onMotionChange) {
+                if (typeof effectState.motionQuery.removeEventListener === 'function') {
+                    effectState.motionQuery.removeEventListener('change', effectState.onMotionChange);
+                } else if (typeof effectState.motionQuery.removeListener === 'function') {
+                    effectState.motionQuery.removeListener(effectState.onMotionChange);
+                }
+            }
+            if (effectState.canvas && effectState.canvas.parentNode) {
+                effectState.canvas.parentNode.removeChild(effectState.canvas);
+            }
+            effectState = null;
+        }
+
+        const stray = document.getElementById(EFFECTS_CANVAS_ID);
+        if (stray && stray.parentNode) {
+            stray.parentNode.removeChild(stray);
+        }
+    };
+
+    /**
+     * @returns {void}
+     */
+    const startEffects = () => {
+        if (isReducedMotion()) {
+            stopEffects();
+            return;
+        }
+
+        if (effectState && effectState.active && effectState.canvas && effectState.canvas.isConnected) {
+            return;
+        }
+
+        stopEffects();
+
+        const canvas = document.createElement('canvas');
+        canvas.id = EFFECTS_CANVAS_ID;
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.style.position = 'fixed';
+        canvas.style.top = '0';
+        canvas.style.left = '0';
+        canvas.style.width = '100%';
+        canvas.style.height = '100%';
+        canvas.style.pointerEvents = 'none';
+        canvas.style.zIndex = '9999';
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+            return;
+        }
+
+        document.body.appendChild(canvas);
+
+        let width = window.innerWidth || document.documentElement.clientWidth || 1;
+        let height = window.innerHeight || document.documentElement.clientHeight || 1;
+        const particles = [];
+
+        for (let i = 0; i < SNOW_COUNT; i++) {
+            particles.push({
+                type: 'snow',
+                x: Math.random() * width,
+                y: Math.random() * height,
+                radius: 2 + Math.random() * 2.8,
+                vy: 18 + Math.random() * 24,
+                driftX: (Math.random() - 0.5) * 10,
+                swayAmp: 10 + Math.random() * 18,
+                swaySpeed: 0.6 + Math.random() * 0.8,
+                phase: Math.random() * Math.PI * 2,
+                opacity: 0.48 + Math.random() * 0.36,
+            });
+        }
+
+        for (let i = 0; i < HEART_COUNT; i++) {
+            particles.push({
+                type: 'heart',
+                x: Math.random() * width,
+                y: Math.random() * height,
+                size: 7 + Math.random() * 5,
+                vy: 15 + Math.random() * 18,
+                driftX: (Math.random() - 0.5) * 12,
+                swayAmp: 12 + Math.random() * 22,
+                swaySpeed: 0.55 + Math.random() * 0.75,
+                phase: Math.random() * Math.PI * 2,
+                rotation: (Math.random() - 0.5) * 0.5,
+                rotPhase: Math.random() * Math.PI * 2,
+                rotSpeed: 0.7 + Math.random() * 0.9,
+                rotAmp: 0.25 + Math.random() * 0.35,
+                color: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)],
+                opacity: 0.48 + Math.random() * 0.3,
+            });
+        }
+
+        const onResize = () => {
+            const nextWidth = window.innerWidth || document.documentElement.clientWidth || 1;
+            const nextHeight = window.innerHeight || document.documentElement.clientHeight || 1;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = Math.max(1, Math.floor(nextWidth * dpr));
+            canvas.height = Math.max(1, Math.floor(nextHeight * dpr));
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (width > 0 && height > 0) {
+                const scaleX = nextWidth / width;
+                const scaleY = nextHeight / height;
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].x *= scaleX;
+                    particles[i].y *= scaleY;
+                }
+            }
+
+            width = nextWidth;
+            height = nextHeight;
+        };
+
+        const state = {
+            active: true,
+            canvas,
+            rafId: null,
+            lastTimestamp: 0,
+            onResize,
+            onVisibilityChange: null,
+            motionQuery: null,
+            onMotionChange: null,
+        };
+
+        const step = (timestamp) => {
+            state.rafId = null;
+            if (!state.active || document.hidden) {
+                return;
+            }
+
+            const dt = state.lastTimestamp > 0
+                ? Math.min((timestamp - state.lastTimestamp) / 1000, 0.05)
+                : 0.016;
+            state.lastTimestamp = timestamp;
+
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.y += p.vy * dt;
+                p.x += p.driftX * dt;
+                p.phase += p.swaySpeed * dt;
+
+                if (p.type === 'heart') {
+                    p.rotPhase += p.rotSpeed * dt;
+                }
+
+                if (p.y > height + 24) {
+                    p.y = -20;
+                    p.x = Math.random() * width;
+                }
+                if (p.x < -30) {
+                    p.x = width + 30;
+                } else if (p.x > width + 30) {
+                    p.x = -30;
+                }
+
+                const drawX = p.x + Math.sin(p.phase) * p.swayAmp;
+
+                if (p.type === 'snow') {
+                    ctx.save();
+                    ctx.globalAlpha = p.opacity;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.shadowColor = 'rgba(148, 175, 210, 0.55)';
+                    ctx.shadowBlur = 4;
+                    ctx.beginPath();
+                    ctx.arc(drawX, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    const angle = p.rotation + Math.sin(p.rotPhase) * p.rotAmp;
+                    ctx.save();
+                    ctx.globalAlpha = p.opacity;
+                    ctx.translate(drawX, p.y);
+                    ctx.rotate(angle);
+                    ctx.translate(0, -p.size / 2);
+                    ctx.fillStyle = p.color;
+                    drawHeartPath(ctx, p.size);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            if (state.active && !document.hidden) {
+                state.rafId = window.requestAnimationFrame(step);
+            }
+        };
+
+        const onVisibilityChange = () => {
+            if (!state.active) {
+                return;
+            }
+            if (document.hidden) {
+                if (state.rafId !== null) {
+                    window.cancelAnimationFrame(state.rafId);
+                    state.rafId = null;
+                }
+                return;
+            }
+            state.lastTimestamp = 0;
+            if (state.rafId === null) {
+                state.rafId = window.requestAnimationFrame(step);
+            }
+        };
+
+        const motionQuery = typeof window.matchMedia === 'function'
+            ? window.matchMedia('(prefers-reduced-motion: reduce)')
+            : null;
+        const onMotionChange = (evt) => {
+            if (evt.matches) {
+                stopEffects();
+            }
+        };
+
+        state.onVisibilityChange = onVisibilityChange;
+        state.motionQuery = motionQuery;
+        state.onMotionChange = onMotionChange;
+        effectState = state;
+
+        onResize();
+        window.addEventListener('resize', onResize);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        if (motionQuery) {
+            if (typeof motionQuery.addEventListener === 'function') {
+                motionQuery.addEventListener('change', onMotionChange);
+            } else if (typeof motionQuery.addListener === 'function') {
+                motionQuery.addListener(onMotionChange);
+            }
+        }
+
+        if (!document.hidden) {
+            state.rafId = window.requestAnimationFrame(step);
+        }
+    };
+
+    /**
+     * @param {object|null} manifest
+     * @returns {void}
+     */
+    const applyEffects = (manifest) => {
+        if (!manifest || typeof manifest !== 'object') {
+            stopEffects();
+            return;
+        }
+
+        const enabled = manifest.effects?.snowHearts !== false;
+        if (enabled) {
+            startEffects();
+            return;
+        }
+
+        stopEffects();
+    };
+
+    /**
      * @param {string} id
      * @param {string} value
      * @returns {void}
@@ -329,6 +628,7 @@ export const photos = (() => {
             applyMusic(manifest);
             applyLocations(manifest);
             applyVenues(manifest);
+            applyEffects(manifest);
             applyBankInfo(manifest);
             applySections(manifest);
             applyYoutube(manifest);
