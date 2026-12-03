@@ -1,4 +1,4 @@
-import { readManifest, writeManifest, checkAdminPassword, parseJsonBody, normalizeSections, normalizeLocations, normalizeBankInfo } from './photos.js';
+import { readManifest, writeManifest, checkAdminPassword, parseJsonBody, normalizeSections, normalizeLocations, normalizeVenues, normalizeBankInfo } from './photos.js';
 
 const SECTION_FIELDS = {
     blog: ['title', 'quote1Text', 'quote1Author', 'quote2Text', 'quote2Author'],
@@ -13,6 +13,7 @@ export default async function handler(req, res) {
             return res.status(200).json({
                 sections: manifest.sections,
                 locations: manifest.locations,
+                venues: manifest.venues,
                 bankInfo: manifest.bankInfo,
             });
         }
@@ -31,8 +32,8 @@ export default async function handler(req, res) {
             }
 
             const section = String(body.section || '').trim();
-            if (section !== 'blog' && section !== 'locations' && section !== 'bank') {
-                return res.status(400).json({ error: 'Mục không hợp lệ (chỉ chấp nhận blog, locations hoặc bank).' });
+            if (section !== 'blog' && section !== 'locations' && section !== 'venues' && section !== 'bank') {
+                return res.status(400).json({ error: 'Mục không hợp lệ (chỉ chấp nhận blog, locations, venues hoặc bank).' });
             }
 
             const manifest = await readManifest();
@@ -56,6 +57,45 @@ export default async function handler(req, res) {
                 return res.status(200).json({
                     section: 'locations',
                     locations: savedManifest.locations,
+                    manifest: savedManifest,
+                });
+            }
+
+            if (section === 'venues') {
+                const currentVenues = normalizeVenues(manifest.venues);
+                const pick = (flatVal, nestedVal, fallback) => {
+                    if (typeof flatVal === 'string') {
+                        return flatVal;
+                    }
+                    if (typeof nestedVal === 'string') {
+                        return nestedVal;
+                    }
+                    return fallback;
+                };
+                const groomInput = body.groom && typeof body.groom === 'object'
+                    ? body.groom
+                    : (body.venues?.groom && typeof body.venues.groom === 'object' ? body.venues.groom : null);
+                const brideInput = body.bride && typeof body.bride === 'object'
+                    ? body.bride
+                    : (body.venues?.bride && typeof body.venues.bride === 'object' ? body.venues.bride : null);
+
+                const nextVenues = {
+                    groom: {
+                        banquet: pick(body.groomBanquet, groomInput?.banquet, currentVenues.groom.banquet),
+                        ceremony: pick(body.groomCeremony, groomInput?.ceremony, currentVenues.groom.ceremony),
+                    },
+                    bride: {
+                        banquet: pick(body.brideBanquet, brideInput?.banquet, currentVenues.bride.banquet),
+                        ceremony: pick(body.brideCeremony, brideInput?.ceremony, currentVenues.bride.ceremony),
+                    },
+                };
+
+                manifest.venues = normalizeVenues(nextVenues);
+                const savedManifest = await writeManifest(manifest);
+
+                return res.status(200).json({
+                    section: 'venues',
+                    venues: savedManifest.venues,
                     manifest: savedManifest,
                 });
             }

@@ -75,6 +75,17 @@ const createDefaultLocations = () => ({
     },
 });
 
+const createDefaultVenues = () => ({
+    groom: {
+        banquet: 'Tại Nhà văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội',
+        ceremony: 'Tại Nhà Văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội',
+    },
+    bride: {
+        banquet: 'Tại Khu hạ tầng thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ',
+        ceremony: 'Tại Khu hạ tầng thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ',
+    },
+});
+
 const createDefaultBankInfo = () => ({
     groom: {
         bank: 'Vietcombank (VCB)',
@@ -176,6 +187,30 @@ const normalizeLocations = (raw) => {
     };
 };
 
+const normalizeVenues = (raw) => {
+    const defaults = createDefaultVenues();
+    if (!raw || typeof raw !== 'object') {
+        return defaults;
+    }
+
+    const normalizeSide = (side) => {
+        const base = defaults[side];
+        const input = raw[side];
+        if (!input || typeof input !== 'object') {
+            return base;
+        }
+        return {
+            banquet: cleanSectionText(input.banquet, base.banquet, 300),
+            ceremony: cleanSectionText(input.ceremony, base.ceremony, 300),
+        };
+    };
+
+    return {
+        groom: normalizeSide('groom'),
+        bride: normalizeSide('bride'),
+    };
+};
+
 const normalizeBankInfo = (raw) => {
     const defaults = createDefaultBankInfo();
     if (!raw || typeof raw !== 'object') {
@@ -216,6 +251,7 @@ const createEmptyManifest = () => ({
     youtube: null,
     sections: createDefaultSections(),
     locations: createDefaultLocations(),
+    venues: createDefaultVenues(),
     bankInfo: createDefaultBankInfo(),
 });
 
@@ -242,6 +278,7 @@ const normalizeManifest = (raw) => {
         : null;
     base.sections = normalizeSections(raw.sections);
     base.locations = normalizeLocations(raw.locations);
+    base.venues = normalizeVenues(raw.venues);
     base.bankInfo = normalizeBankInfo(raw.bankInfo);
 
     return base;
@@ -463,6 +500,8 @@ export {
     normalizeSections,
     createDefaultLocations,
     normalizeLocations,
+    createDefaultVenues,
+    normalizeVenues,
     createDefaultBankInfo,
     normalizeBankInfo,
 };

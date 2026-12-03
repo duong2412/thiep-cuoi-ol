@@ -237,6 +237,43 @@
                 </div>
             </div>
 
+            <!-- Địa chỉ tiệc cưới và lễ thành hôn -->
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-champagne-glasses me-2 text-primary"></i>Địa chỉ tiệc cưới và lễ thành hôn</h2>
+                    <small class="text-secondary">Cập nhật địa điểm tổ chức Tiệc Cưới Chung Vui và Lễ Thành Hôn hiển thị trong mục Ngày Chung Đôi (tối đa 300 ký tự mỗi dòng).</small>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-venues-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+            <div id="venues-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
+            <div class="card card-clean p-3 mb-4">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <h3 class="h6 fw-bold mb-2">Nhà Trai</h3>
+                        <label class="form-label small fw-medium mb-1" for="groom-banquet-venue-input">Địa chỉ tiệc cưới chung vui nhà trai</label>
+                        <input type="text" id="groom-banquet-venue-input" class="form-control form-control-sm mb-2" maxlength="300" placeholder="VD: Tại Nhà văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội">
+                        <label class="form-label small fw-medium mb-1" for="groom-ceremony-venue-input">Địa chỉ lễ thành hôn nhà trai</label>
+                        <input type="text" id="groom-ceremony-venue-input" class="form-control form-control-sm" maxlength="300" placeholder="VD: Tại Nhà Văn hoá Thôn Vài, xã Mỹ Đức, TP Hà Nội">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <h3 class="h6 fw-bold mb-2">Nhà Gái</h3>
+                        <label class="form-label small fw-medium mb-1" for="bride-banquet-venue-input">Địa chỉ tiệc cưới chung vui nhà gái</label>
+                        <input type="text" id="bride-banquet-venue-input" class="form-control form-control-sm mb-2" maxlength="300" placeholder="VD: Tại Khu hạ tầng thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ">
+                        <label class="form-label small fw-medium mb-1" for="bride-ceremony-venue-input">Địa chỉ lễ thành hôn nhà gái</label>
+                        <input type="text" id="bride-ceremony-venue-input" class="form-control form-control-sm" maxlength="300" placeholder="VD: Tại Khu hạ tầng thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="venues-save-btn">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu địa chỉ
+                    </button>
+                    <span id="venues-status" class="text-secondary small"></span>
+                </div>
+            </div>
+
             <!-- Thông tin ngân hàng mừng cưới -->
             <hr class="my-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -403,6 +440,7 @@
 
                 renderWishes(data.wishes || []);
                 loadPhotos();
+                loadVenues();
                 loadBankInfo();
             } catch (err) {
                 showError('Không kết nối được tới /api/wishes. Hãy kiểm tra lại trên Vercel.');
@@ -1494,6 +1532,113 @@
         refreshLocationsBtn.addEventListener('click', () => {
             showLocationsAlert('');
             loadPhotos();
+        });
+
+        // Địa chỉ tiệc cưới và lễ thành hôn
+        const refreshVenuesBtn = document.getElementById('refresh-venues-btn');
+        const venuesAlert = document.getElementById('venues-alert');
+        const groomBanquetVenueInput = document.getElementById('groom-banquet-venue-input');
+        const groomCeremonyVenueInput = document.getElementById('groom-ceremony-venue-input');
+        const brideBanquetVenueInput = document.getElementById('bride-banquet-venue-input');
+        const brideCeremonyVenueInput = document.getElementById('bride-ceremony-venue-input');
+        const venuesSaveBtn = document.getElementById('venues-save-btn');
+        const venuesStatus = document.getElementById('venues-status');
+
+        const showVenuesAlert = (message, type = 'danger') => {
+            if (!message) {
+                venuesAlert.className = 'alert d-none small py-2 px-3 rounded-3';
+                venuesAlert.textContent = '';
+                return;
+            }
+            venuesAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
+            venuesAlert.textContent = message;
+        };
+
+        const renderVenues = (payload) => {
+            const venues = payload?.venues;
+            if (!venues || typeof venues !== 'object') {
+                return;
+            }
+            if (venues.groom && typeof venues.groom === 'object') {
+                groomBanquetVenueInput.value = venues.groom.banquet || '';
+                groomCeremonyVenueInput.value = venues.groom.ceremony || '';
+            }
+            if (venues.bride && typeof venues.bride === 'object') {
+                brideBanquetVenueInput.value = venues.bride.banquet || '';
+                brideCeremonyVenueInput.value = venues.bride.ceremony || '';
+            }
+        };
+
+        const loadVenues = async () => {
+            refreshVenuesBtn.disabled = true;
+            try {
+                const res = await fetch('/api/sections', { cache: 'no-store' });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showVenuesAlert(data.error || 'Không thể tải địa chỉ tiệc cưới và lễ thành hôn.');
+                    return null;
+                }
+                renderVenues(data);
+                return data;
+            } catch {
+                showVenuesAlert('Không kết nối được tới /api/sections. Hãy kiểm tra lại trên Vercel.');
+                return null;
+            } finally {
+                refreshVenuesBtn.disabled = false;
+            }
+        };
+
+        const handleVenuesSave = async () => {
+            const groomBanquet = groomBanquetVenueInput.value.trim();
+            const groomCeremony = groomCeremonyVenueInput.value.trim();
+            const brideBanquet = brideBanquetVenueInput.value.trim();
+            const brideCeremony = brideCeremonyVenueInput.value.trim();
+
+            if (!groomBanquet || !groomCeremony || !brideBanquet || !brideCeremony) {
+                showVenuesAlert('Vui lòng nhập đầy đủ địa chỉ tiệc cưới chung vui và lễ thành hôn của nhà trai và nhà gái.');
+                return;
+            }
+
+            showVenuesAlert('');
+            venuesStatus.textContent = 'Đang lưu...';
+            venuesSaveBtn.disabled = true;
+            refreshVenuesBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/sections', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword,
+                    },
+                    body: JSON.stringify({
+                        section: 'venues',
+                        groomBanquet,
+                        groomCeremony,
+                        brideBanquet,
+                        brideCeremony,
+                    }),
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showVenuesAlert(data.error || 'Lưu địa chỉ tiệc cưới và lễ thành hôn thất bại.');
+                    return;
+                }
+                renderVenues(data.manifest || { venues: data.venues });
+                showVenuesAlert('Đã lưu địa chỉ tiệc cưới và lễ thành hôn.', 'success');
+            } catch {
+                showVenuesAlert('Lỗi mạng khi lưu địa chỉ tiệc cưới và lễ thành hôn.');
+            } finally {
+                venuesStatus.textContent = '';
+                venuesSaveBtn.disabled = false;
+                refreshVenuesBtn.disabled = false;
+            }
+        };
+
+        venuesSaveBtn.addEventListener('click', handleVenuesSave);
+        refreshVenuesBtn.addEventListener('click', () => {
+            showVenuesAlert('');
+            loadVenues();
         });
 
         // Thông tin ngân hàng mừng cưới

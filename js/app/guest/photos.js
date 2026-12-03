@@ -171,6 +171,29 @@ export const photos = (() => {
     };
 
     /**
+     * @param {object|null} manifest
+     * @returns {void}
+     */
+    const applyVenues = (manifest) => {
+        const venues = manifest?.venues;
+        if (!venues || typeof venues !== 'object') {
+            return;
+        }
+
+        const groom = venues.groom;
+        if (groom && typeof groom === 'object') {
+            setTextIfPresent('groom-banquet-venue', groom.banquet);
+            setTextIfPresent('groom-ceremony-venue', groom.ceremony);
+        }
+
+        const bride = venues.bride;
+        if (bride && typeof bride === 'object') {
+            setTextIfPresent('bride-banquet-venue', bride.banquet);
+            setTextIfPresent('bride-ceremony-venue', bride.ceremony);
+        }
+    };
+
+    /**
      * @param {string} id
      * @param {string} value
      * @returns {void}
@@ -305,6 +328,7 @@ export const photos = (() => {
             applyAlbumSlides(manifest);
             applyMusic(manifest);
             applyLocations(manifest);
+            applyVenues(manifest);
             applyBankInfo(manifest);
             applySections(manifest);
             applyYoutube(manifest);
