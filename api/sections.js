@@ -1,8 +1,7 @@
-import { readManifest, writeManifest, checkAdminPassword, parseJsonBody, normalizeSections } from './photos.js';
+import { readManifest, writeManifest, checkAdminPassword, parseJsonBody, normalizeSections, normalizeLocations } from './photos.js';
 
 const SECTION_FIELDS = {
     blog: ['title', 'quote1Text', 'quote1Author', 'quote2Text', 'quote2Author'],
-    story: ['title', 'item1Title', 'item1Text', 'item2Title', 'item2Text', 'item3Title', 'item3Text'],
 };
 
 export default async function handler(req, res) {
@@ -11,7 +10,7 @@ export default async function handler(req, res) {
     try {
         if (req.method === 'GET') {
             const manifest = await readManifest();
-            return res.status(200).json({ sections: manifest.sections });
+            return res.status(200).json({ sections: manifest.sections, locations: manifest.locations });
         }
 
         if (req.method === 'POST' || req.method === 'PUT') {
@@ -28,11 +27,35 @@ export default async function handler(req, res) {
             }
 
             const section = String(body.section || '').trim();
-            if (section !== 'blog' && section !== 'story') {
-                return res.status(400).json({ error: 'Mục không hợp lệ (chỉ chấp nhận blog hoặc story).' });
+            if (section !== 'blog' && section !== 'locations') {
+                return res.status(400).json({ error: 'Mục không hợp lệ (chỉ chấp nhận blog hoặc locations).' });
             }
 
             const manifest = await readManifest();
+
+            if (section === 'locations') {
+                const currentLocations = normalizeLocations(manifest.locations);
+                const nextLocations = {
+                    groom: {
+                        address: typeof body.groomAddress === 'string' ? body.groomAddress : currentLocations.groom.address,
+                        mapUrl: typeof body.groomMapUrl === 'string' ? body.groomMapUrl : currentLocations.groom.mapUrl,
+                    },
+                    bride: {
+                        address: typeof body.brideAddress === 'string' ? body.brideAddress : currentLocations.bride.address,
+                        mapUrl: typeof body.brideMapUrl === 'string' ? body.brideMapUrl : currentLocations.bride.mapUrl,
+                    },
+                };
+
+                manifest.locations = normalizeLocations(nextLocations);
+                const savedManifest = await writeManifest(manifest);
+
+                return res.status(200).json({
+                    section: 'locations',
+                    locations: savedManifest.locations,
+                    manifest: savedManifest,
+                });
+            }
+
             const current = manifest.sections[section];
             const next = { ...current };
 

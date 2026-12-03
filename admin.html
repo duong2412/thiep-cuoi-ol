@@ -178,7 +178,7 @@
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
                     <div class="d-flex align-items-center gap-2">
                         <span id="youtube-badge" class="badge text-bg-secondary rounded-pill">Chưa có video</span>
-                        <span id="youtube-current-id" class="text-secondary small">Trang thiệp sẽ chỉ hiển thị phần chữ câu chuyện</span>
+                        <span id="youtube-current-id" class="text-secondary small">Trang thiệp sẽ ẩn khung video YouTube</span>
                     </div>
                     <span id="youtube-status" class="text-secondary small"></span>
                 </div>
@@ -194,17 +194,54 @@
                 <div id="youtube-preview-wrap" class="ratio ratio-16x9 rounded-3 overflow-hidden mt-3 d-none"></div>
             </div>
 
+            <!-- Vị trí nhà trai và nhà gái -->
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-location-dot me-2 text-danger"></i>Vị trí nhà trai và nhà gái</h2>
+                    <small class="text-secondary">Cập nhật địa chỉ hiển thị và link ghim bản đồ Google Maps (bắt đầu bằng https://).</small>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-locations-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+            <div id="locations-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
+            <div class="card card-clean p-3 mb-4">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <h3 class="h6 fw-bold mb-2">Nhà Trai</h3>
+                        <label class="form-label small fw-medium mb-1" for="groom-address-input">Địa chỉ nhà trai</label>
+                        <input type="text" id="groom-address-input" class="form-control form-control-sm mb-2" maxlength="300" placeholder="VD: Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội">
+                        <label class="form-label small fw-medium mb-1" for="groom-map-url-input">Link Google Maps nhà trai</label>
+                        <input type="url" id="groom-map-url-input" class="form-control form-control-sm" maxlength="1000" placeholder="https://maps.google.com/...">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <h3 class="h6 fw-bold mb-2">Nhà Gái</h3>
+                        <label class="form-label small fw-medium mb-1" for="bride-address-input">Địa chỉ nhà gái</label>
+                        <input type="text" id="bride-address-input" class="form-control form-control-sm mb-2" maxlength="300" placeholder="VD: Thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ">
+                        <label class="form-label small fw-medium mb-1" for="bride-map-url-input">Link Google Maps nhà gái</label>
+                        <input type="url" id="bride-map-url-input" class="form-control form-control-sm" maxlength="1000" placeholder="https://maps.google.com/...">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="locations-save-btn">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu vị trí
+                    </button>
+                    <span id="locations-status" class="text-secondary small"></span>
+                </div>
+            </div>
+
             <!-- Nội dung các mục -->
             <hr class="my-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Nội dung các mục</h2>
-                    <small class="text-secondary">Sửa chữ và bật/tắt mục Hạnh Phúc Trăm Năm và Chuyện Tình Yêu trên trang thiệp.</small>
+                    <small class="text-secondary">Sửa chữ và bật/tắt mục Hạnh Phúc Trăm Năm trên trang thiệp.</small>
                 </div>
             </div>
             <div id="sections-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
 
-            <div class="card card-clean p-3 mb-3">
+            <div class="card card-clean p-3 mb-4">
                 <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
                     <h3 class="h6 fw-bold mb-0"><i class="fa-solid fa-quote-left me-2 text-primary"></i>Hạnh Phúc Trăm Năm</h3>
                     <div class="form-check form-switch m-0">
@@ -227,36 +264,6 @@
                         <i class="fa-solid fa-floppy-disk me-1"></i>Lưu mục này
                     </button>
                     <span id="blog-status" class="text-secondary small"></span>
-                </div>
-            </div>
-
-            <div class="card card-clean p-3 mb-4">
-                <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
-                    <h3 class="h6 fw-bold mb-0"><i class="fa-solid fa-heart me-2 text-danger"></i>Chuyện Tình Yêu</h3>
-                    <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" role="switch" id="story-visible-switch" checked>
-                        <label class="form-check-label small" for="story-visible-switch">Hiển thị mục này</label>
-                    </div>
-                </div>
-                <label class="form-label small fw-medium mb-1" for="story-title-input">Tiêu đề mục</label>
-                <input type="text" id="story-title-input" class="form-control form-control-sm mb-2" maxlength="100">
-                <label class="form-label small fw-medium mb-1" for="story-item-1-title">Mốc 1 — Tiêu đề</label>
-                <input type="text" id="story-item-1-title" class="form-control form-control-sm mb-1" maxlength="120">
-                <label class="form-label small fw-medium mb-1" for="story-item-1-text">Mốc 1 — Nội dung</label>
-                <textarea id="story-item-1-text" class="form-control form-control-sm mb-2" rows="3" maxlength="1000"></textarea>
-                <label class="form-label small fw-medium mb-1" for="story-item-2-title">Mốc 2 — Tiêu đề</label>
-                <input type="text" id="story-item-2-title" class="form-control form-control-sm mb-1" maxlength="120">
-                <label class="form-label small fw-medium mb-1" for="story-item-2-text">Mốc 2 — Nội dung</label>
-                <textarea id="story-item-2-text" class="form-control form-control-sm mb-2" rows="3" maxlength="1000"></textarea>
-                <label class="form-label small fw-medium mb-1" for="story-item-3-title">Mốc 3 — Tiêu đề</label>
-                <input type="text" id="story-item-3-title" class="form-control form-control-sm mb-1" maxlength="120">
-                <label class="form-label small fw-medium mb-1" for="story-item-3-text">Mốc 3 — Nội dung</label>
-                <textarea id="story-item-3-text" class="form-control form-control-sm mb-3" rows="3" maxlength="1000"></textarea>
-                <div class="d-flex align-items-center gap-2">
-                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="story-save-btn">
-                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu mục này
-                    </button>
-                    <span id="story-status" class="text-secondary small"></span>
                 </div>
             </div>
         </div>
@@ -487,6 +494,7 @@
         const refreshPhotosBtn = document.getElementById('refresh-photos-btn');
         const refreshMusicBtn = document.getElementById('refresh-music-btn');
         const refreshYoutubeBtn = document.getElementById('refresh-youtube-btn');
+        const refreshLocationsBtn = document.getElementById('refresh-locations-btn');
 
         const showPhotosAlert = (message, type = 'danger') => {
             if (!message) {
@@ -659,6 +667,7 @@
             refreshPhotosBtn.disabled = true;
             refreshMusicBtn.disabled = true;
             refreshYoutubeBtn.disabled = true;
+            refreshLocationsBtn.disabled = true;
             try {
                 const res = await fetch('/api/photos', { cache: 'no-store' });
                 const data = await parseApiResponse(res);
@@ -669,6 +678,7 @@
                 renderPhotos(data);
                 renderMusic(data);
                 renderYoutube(data);
+                renderLocations(data);
                 renderSections(data);
                 return data;
             } catch {
@@ -678,6 +688,7 @@
                 refreshPhotosBtn.disabled = false;
                 refreshMusicBtn.disabled = false;
                 refreshYoutubeBtn.disabled = false;
+                refreshLocationsBtn.disabled = false;
             }
         };
 
@@ -1167,7 +1178,7 @@
                 youtubeDeleteBtn.disabled = false;
 
                 const iframe = document.createElement('iframe');
-                iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0`;
+                iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?rel=0&mute=1`;
                 iframe.title = 'Xem trước Video YouTube';
                 iframe.loading = 'lazy';
                 iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
@@ -1179,7 +1190,7 @@
             } else {
                 youtubeBadge.className = 'badge text-bg-secondary rounded-pill';
                 youtubeBadge.textContent = 'Chưa có video';
-                youtubeCurrentId.textContent = 'Trang thiệp sẽ chỉ hiển thị phần chữ câu chuyện';
+                youtubeCurrentId.textContent = 'Trang thiệp sẽ ẩn khung video YouTube';
                 youtubeUrlInput.value = '';
                 youtubeDeleteBtn.disabled = true;
                 youtubePreviewWrap.replaceChildren();
@@ -1262,7 +1273,98 @@
             loadPhotos();
         });
 
-        // Sửa nội dung và ẩn/hiện mục Hạnh Phúc Trăm Năm, Chuyện Tình Yêu
+        // Vị trí nhà trai và nhà gái
+        const locationsAlert = document.getElementById('locations-alert');
+        const groomAddressInput = document.getElementById('groom-address-input');
+        const groomMapUrlInput = document.getElementById('groom-map-url-input');
+        const brideAddressInput = document.getElementById('bride-address-input');
+        const brideMapUrlInput = document.getElementById('bride-map-url-input');
+        const locationsSaveBtn = document.getElementById('locations-save-btn');
+        const locationsStatus = document.getElementById('locations-status');
+
+        const showLocationsAlert = (message, type = 'danger') => {
+            if (!message) {
+                locationsAlert.className = 'alert d-none small py-2 px-3 rounded-3';
+                locationsAlert.textContent = '';
+                return;
+            }
+            locationsAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
+            locationsAlert.textContent = message;
+        };
+
+        const renderLocations = (manifest) => {
+            const locations = manifest?.locations;
+            if (!locations || typeof locations !== 'object') {
+                return;
+            }
+            if (locations.groom && typeof locations.groom === 'object') {
+                groomAddressInput.value = locations.groom.address || '';
+                groomMapUrlInput.value = locations.groom.mapUrl || '';
+            }
+            if (locations.bride && typeof locations.bride === 'object') {
+                brideAddressInput.value = locations.bride.address || '';
+                brideMapUrlInput.value = locations.bride.mapUrl || '';
+            }
+        };
+
+        const handleLocationsSave = async () => {
+            const groomAddress = groomAddressInput.value.trim();
+            const groomMapUrl = groomMapUrlInput.value.trim();
+            const brideAddress = brideAddressInput.value.trim();
+            const brideMapUrl = brideMapUrlInput.value.trim();
+
+            if (!groomAddress || !brideAddress) {
+                showLocationsAlert('Vui lòng nhập đầy đủ địa chỉ nhà trai và nhà gái.');
+                return;
+            }
+            if (!/^https:\/\/\S/i.test(groomMapUrl) || !/^https:\/\/\S/i.test(brideMapUrl)) {
+                showLocationsAlert('Link Google Maps của nhà trai và nhà gái phải bắt đầu bằng https://.');
+                return;
+            }
+
+            showLocationsAlert('');
+            locationsStatus.textContent = 'Đang lưu...';
+            locationsSaveBtn.disabled = true;
+            refreshLocationsBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/sections', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword,
+                    },
+                    body: JSON.stringify({
+                        section: 'locations',
+                        groomAddress,
+                        groomMapUrl,
+                        brideAddress,
+                        brideMapUrl,
+                    }),
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showLocationsAlert(data.error || 'Lưu vị trí thất bại.');
+                    return;
+                }
+                renderLocations(data.manifest || { locations: data.locations });
+                showLocationsAlert('Đã lưu vị trí nhà trai và nhà gái.', 'success');
+            } catch {
+                showLocationsAlert('Lỗi mạng khi lưu vị trí.');
+            } finally {
+                locationsStatus.textContent = '';
+                locationsSaveBtn.disabled = false;
+                refreshLocationsBtn.disabled = false;
+            }
+        };
+
+        locationsSaveBtn.addEventListener('click', handleLocationsSave);
+        refreshLocationsBtn.addEventListener('click', () => {
+            showLocationsAlert('');
+            loadPhotos();
+        });
+
+        // Sửa nội dung và ẩn/hiện mục Hạnh Phúc Trăm Năm
         const sectionsAlert = document.getElementById('sections-alert');
         const blogVisibleSwitch = document.getElementById('blog-visible-switch');
         const blogTitleInput = document.getElementById('blog-title-input');
@@ -1272,16 +1374,6 @@
         const blogQuote2Author = document.getElementById('blog-quote-2-author');
         const blogSaveBtn = document.getElementById('blog-save-btn');
         const blogStatus = document.getElementById('blog-status');
-        const storyVisibleSwitch = document.getElementById('story-visible-switch');
-        const storyTitleInput = document.getElementById('story-title-input');
-        const storyItem1Title = document.getElementById('story-item-1-title');
-        const storyItem1Text = document.getElementById('story-item-1-text');
-        const storyItem2Title = document.getElementById('story-item-2-title');
-        const storyItem2Text = document.getElementById('story-item-2-text');
-        const storyItem3Title = document.getElementById('story-item-3-title');
-        const storyItem3Text = document.getElementById('story-item-3-text');
-        const storySaveBtn = document.getElementById('story-save-btn');
-        const storyStatus = document.getElementById('story-status');
 
         const showSectionsAlert = (message, type = 'danger') => {
             if (!message) {
@@ -1306,17 +1398,6 @@
                 blogQuote1Author.value = blog.quote1Author || '';
                 blogQuote2Text.value = blog.quote2Text || '';
                 blogQuote2Author.value = blog.quote2Author || '';
-            }
-            const story = sections.story;
-            if (story && typeof story === 'object') {
-                storyVisibleSwitch.checked = story.visible !== false;
-                storyTitleInput.value = story.title || '';
-                storyItem1Title.value = story.item1Title || '';
-                storyItem1Text.value = story.item1Text || '';
-                storyItem2Title.value = story.item2Title || '';
-                storyItem2Text.value = story.item2Text || '';
-                storyItem3Title.value = story.item3Title || '';
-                storyItem3Text.value = story.item3Text || '';
             }
         };
 
@@ -1361,22 +1442,6 @@
         });
         blogVisibleSwitch.addEventListener('change', () => {
             saveSection('blog', { visible: blogVisibleSwitch.checked }, blogStatus, blogSaveBtn);
-        });
-
-        storySaveBtn.addEventListener('click', () => {
-            saveSection('story', {
-                visible: storyVisibleSwitch.checked,
-                title: storyTitleInput.value,
-                item1Title: storyItem1Title.value,
-                item1Text: storyItem1Text.value,
-                item2Title: storyItem2Title.value,
-                item2Text: storyItem2Text.value,
-                item3Title: storyItem3Title.value,
-                item3Text: storyItem3Text.value,
-            }, storyStatus, storySaveBtn);
-        });
-        storyVisibleSwitch.addEventListener('change', () => {
-            saveSection('story', { visible: storyVisibleSwitch.checked }, storyStatus, storySaveBtn);
         });
 
         // Tự động đăng nhập nếu mở link dạng /admin?pw=...

@@ -165,7 +165,7 @@
                                 <h2 class="font-esthetic m-0" style="font-size: 2.35rem;">Vũ Huynh</h2>
                                 <p class="mt-3 mb-0" style="font-size: 0.95rem;">Bố: Vũ Văn Hoài</p>
                                 <p class="mb-2" style="font-size: 0.95rem;">Mẹ: Nguyễn Thị Đoàn</p>
-                                <p class="mb-0 px-3 text-secondary" style="font-size: 0.85rem;"><i class="fa-solid fa-location-dot me-1"></i>Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội</p>
+                                <p class="mb-0 px-3 text-secondary" style="font-size: 0.85rem;"><i class="fa-solid fa-location-dot me-1"></i><span id="groom-intro-address">Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội</span></p>
                             </div>
 
                             <!-- Love animation -->
@@ -192,7 +192,7 @@
                                 <h2 class="font-esthetic m-0" style="font-size: 2.35rem;">Quỳnh Như</h2>
                                 <p class="mt-3 mb-0" style="font-size: 0.95rem;">Bố: Nguyễn Đức Công</p>
                                 <p class="mb-2" style="font-size: 0.95rem;">Mẹ: Quách Thị Nga</p>
-                                <p class="mb-0 px-3 text-secondary" style="font-size: 0.85rem;"><i class="fa-solid fa-location-dot me-1"></i>Thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ</p>
+                                <p class="mb-0 px-3 text-secondary" style="font-size: 0.85rem;"><i class="fa-solid fa-location-dot me-1"></i><span id="bride-intro-address">Thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ</span></p>
                             </div>
 
                             <!-- Love animation -->
@@ -233,55 +233,7 @@
                 <section class="bg-light-dark pt-2 pb-4" id="story-section">
                     <div class="container">
                         <div class="bg-theme-auto rounded-5 shadow p-3">
-                            <h2 class="font-esthetic text-center py-2 mb-2" style="font-size: 2.25rem;" id="story-title">Chuyện Tình Yêu</h2>
-
-                            <!-- Nếu không muốn hiển thị video, có thể xóa thẻ div id="video-love-stroy" bên dưới -->
-                            <div id="video-love-stroy" class="position-relative rounded-4 mb-2 pb-0"></div>
-
-                            <div class="position-relative">
-                                <div class="position-absolute d-flex justify-content-center align-items-center top-50 start-50 translate-middle w-100 h-100 bg-overlay-auto z-3" style="opacity: 100%; background-color: unset;">
-                                    <button class="btn btn-outline-auto btn-sm rounded-4 shadow-sm" onclick="undangan.guest.showStory(this.parentNode)"><i class="fa-solid fa-heart fa-bounce me-2"></i>Xem Câu Chuyện</button>
-                                </div>
-
-                                <div class="overflow-y-scroll overflow-x-hidden p-2 with-scrollbar" style="height: 15rem;">
-                                    <div class="row">
-                                        <div class="col-auto position-relative">
-                                            <p class="position-relative d-flex justify-content-center align-items-center bg-theme-auto border border-secondary border-2 opacity-100 rounded-circle m-0 p-0 z-1" style="width: 2rem; height: 2rem;">1</p>
-                                            <hr class="position-absolute top-0 start-50 translate-middle-x border border-secondary h-100 z-0 opacity-100 m-0 rounded-4 shadow-none">
-                                        </div>
-                                        <div class="col mt-1 mb-3 ps-0">
-                                            <p class="fw-bold mb-2" id="story-item-1-title">💼 Lần Đầu Gặp Gỡ (01/2023)</p>
-                                            <p class="small mb-0" id="story-item-1-text">
-                                                Một buổi chiều mưa đầu năm, hai người tình cờ quen nhau qua một dự án chung của công ty. Từ những cuộc trò chuyện ngắn ngủi về công việc, cả hai dần nhận ra sự đồng điệu kỳ lạ trong suy nghĩ và sở thích.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-auto position-relative">
-                                            <p class="position-relative d-flex justify-content-center align-items-center bg-theme-auto border border-secondary border-2 opacity-100 rounded-circle m-0 p-0 z-1" style="width: 2rem; height: 2rem;">2</p>
-                                            <hr class="position-absolute top-0 start-50 translate-middle-x border border-secondary h-100 z-0 opacity-100 m-0 rounded-4 shadow-none">
-                                        </div>
-                                        <div class="col mt-1 mb-3 ps-0">
-                                            <p class="fw-bold mb-2" id="story-item-2-title">💞 Khoảnh Khắc Rung Động (08/2024)</p>
-                                            <p class="small mb-0" id="story-item-2-text">
-                                                Sau nhiều chuyến đi cùng nhau và những lần chia sẻ buồn vui trong cuộc sống, cả hai chính thức gọi nhau bằng hai tiếng "người yêu". Mỗi ngày trôi qua đều trở nên ấm áp và ý nghĩa hơn khi có nhau bên cạnh.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col-auto position-relative">
-                                            <p class="position-relative d-flex justify-content-center align-items-center bg-theme-auto border border-secondary border-2 opacity-100 rounded-circle m-0 p-0 z-1" style="width: 2rem; height: 2rem;">3</p>
-                                            <hr class="position-absolute top-0 start-50 translate-middle-x border border-secondary h-100 z-0 opacity-100 m-0 rounded-4 shadow-none">
-                                        </div>
-                                        <div class="col mt-1 mb-3 ps-0">
-                                            <p class="fw-bold mb-2" id="story-item-3-title">💍 Về Chung Một Nhà (12/2026)</p>
-                                            <p class="small mb-0" id="story-item-3-text">
-                                                Được sự chúc phúc của hai bên gia đình, chúng mình quyết định mở sang chương mới của cuộc đời. Rất mong được đón tiếp những người thân yêu đến chung vui trong ngày trọng đại này!
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <div id="video-love-stroy" class="position-relative rounded-4 pb-0"></div>
                         </div>
                     </div>
                 </section>
@@ -349,8 +301,8 @@
                                     </div>
 
                                     <div class="mt-auto pt-3">
-                                        <a href="https://maps.google.com/?q=Nh%C3%A0+V%C4%83n+ho%C3%A1+Th%C3%B4n+V%C3%A0i,+x%C3%A3+M%E1%BB%B9+%C4%90%E1%BB%A9c,+TP+H%C3%A0+N%E1%BB%99i" target="_blank" class="btn btn-outline-auto btn-sm rounded-pill shadow mb-2 px-3"><i class="fa-solid fa-map-location-dot me-2"></i>Xem Bản Đồ (Google Maps)</a>
-                                        <small class="d-block my-1"><strong>Địa chỉ nhà trai:</strong> Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội</small>
+                                        <a id="groom-map-link" href="https://maps.google.com/?q=Nh%C3%A0+V%C4%83n+ho%C3%A1+Th%C3%B4n+V%C3%A0i,+x%C3%A3+M%E1%BB%B9+%C4%90%E1%BB%A9c,+TP+H%C3%A0+N%E1%BB%99i" target="_blank" class="btn btn-outline-auto btn-sm rounded-pill shadow mb-2 px-3"><i class="fa-solid fa-map-location-dot me-2"></i>Xem Bản Đồ (Google Maps)</a>
+                                        <small class="d-block my-1"><strong>Địa chỉ nhà trai:</strong> <span id="groom-card-address">Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội</span></small>
                                     </div>
                                 </div>
                             </div>
@@ -377,8 +329,8 @@
                                     </div>
 
                                     <div class="mt-auto pt-3">
-                                        <a href="https://maps.google.com/?q=Khu+h%E1%BA%A1+t%E1%BA%A7ng+th%C3%B4n+B%E1%BA%A3y,+x%C3%A3+An+Ngh%C4%A9a,+t%E1%BB%89nh+Ph%C3%BA+Th%E1%BB%8D" target="_blank" class="btn btn-outline-auto btn-sm rounded-pill shadow mb-2 px-3"><i class="fa-solid fa-map-location-dot me-2"></i>Xem Bản Đồ (Google Maps)</a>
-                                        <small class="d-block my-1"><strong>Địa chỉ nhà gái:</strong> Thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ</small>
+                                        <a id="bride-map-link" href="https://maps.google.com/?q=Khu+h%E1%BA%A1+t%E1%BA%A7ng+th%C3%B4n+B%E1%BA%A3y,+x%C3%A3+An+Ngh%C4%A9a,+t%E1%BB%89nh+Ph%C3%BA+Th%E1%BB%8D" target="_blank" class="btn btn-outline-auto btn-sm rounded-pill shadow mb-2 px-3"><i class="fa-solid fa-map-location-dot me-2"></i>Xem Bản Đồ (Google Maps)</a>
+                                        <small class="d-block my-1"><strong>Địa chỉ nhà gái:</strong> <span id="bride-card-address">Thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ</span></small>
                                     </div>
                                 </div>
                             </div>

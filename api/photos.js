@@ -62,15 +62,16 @@ const createDefaultSections = () => ({
         quote2Text: '“Trăm năm tình viên mãn, bạc đầu nghĩa phu thê.”',
         quote2Author: '— Chúc phúc trăm năm —',
     },
-    story: {
-        visible: true,
-        title: 'Chuyện Tình Yêu',
-        item1Title: '💼 Lần Đầu Gặp Gỡ (01/2023)',
-        item1Text: 'Một buổi chiều mưa đầu năm, hai người tình cờ quen nhau qua một dự án chung của công ty. Từ những cuộc trò chuyện ngắn ngủi về công việc, cả hai dần nhận ra sự đồng điệu kỳ lạ trong suy nghĩ và sở thích.',
-        item2Title: '💞 Khoảnh Khắc Rung Động (08/2024)',
-        item2Text: 'Sau nhiều chuyến đi cùng nhau và những lần chia sẻ buồn vui trong cuộc sống, cả hai chính thức gọi nhau bằng hai tiếng "người yêu". Mỗi ngày trôi qua đều trở nên ấm áp và ý nghĩa hơn khi có nhau bên cạnh.',
-        item3Title: '💍 Về Chung Một Nhà (12/2026)',
-        item3Text: 'Được sự chúc phúc của hai bên gia đình, chúng mình quyết định mở sang chương mới của cuộc đời. Rất mong được đón tiếp những người thân yêu đến chung vui trong ngày trọng đại này!',
+});
+
+const createDefaultLocations = () => ({
+    groom: {
+        address: 'Số nhà 37 ngõ 40 đường Thường Vệ, Thôn Vài, xã Mỹ Đức, TP Hà Nội',
+        mapUrl: 'https://maps.google.com/?q=Nh%C3%A0+V%C4%83n+ho%C3%A1+Th%C3%B4n+V%C3%A0i,+x%C3%A3+M%E1%BB%B9+%C4%90%E1%BB%A9c,+TP+H%C3%A0+N%E1%BB%99i',
+    },
+    bride: {
+        address: 'Thôn Bảy, xã An Nghĩa, tỉnh Phú Thọ',
+        mapUrl: 'https://maps.google.com/?q=Khu+h%E1%BA%A1+t%E1%BA%A7ng+th%C3%B4n+B%E1%BA%A3y,+x%C3%A3+An+Ngh%C4%A9a,+t%E1%BB%89nh+Ph%C3%BA+Th%E1%BB%8D',
     },
 });
 
@@ -83,6 +84,17 @@ const cleanSectionText = (value, fallback, maxLength) => {
         return fallback;
     }
     return trimmed.slice(0, maxLength);
+};
+
+const cleanMapUrl = (value, fallback, maxLength) => {
+    if (typeof value !== 'string') {
+        return fallback;
+    }
+    const trimmed = value.trim();
+    if (!trimmed || !/^https:\/\/\S/i.test(trimmed)) {
+        return fallback;
+    }
+    return trimmed.slice(0, maxLength).replace(/^https:\/\//i, 'https://');
 };
 
 const normalizeSections = (raw) => {
@@ -113,15 +125,30 @@ const normalizeSections = (raw) => {
             quote2Text: 500,
             quote2Author: 100,
         }),
-        story: normalizeOne('story', {
-            title: 100,
-            item1Title: 120,
-            item1Text: 1000,
-            item2Title: 120,
-            item2Text: 1000,
-            item3Title: 120,
-            item3Text: 1000,
-        }),
+    };
+};
+
+const normalizeLocations = (raw) => {
+    const defaults = createDefaultLocations();
+    if (!raw || typeof raw !== 'object') {
+        return defaults;
+    }
+
+    const normalizeSide = (side) => {
+        const base = defaults[side];
+        const input = raw[side];
+        if (!input || typeof input !== 'object') {
+            return base;
+        }
+        return {
+            address: cleanSectionText(input.address, base.address, 300),
+            mapUrl: cleanMapUrl(input.mapUrl, base.mapUrl, 1000),
+        };
+    };
+
+    return {
+        groom: normalizeSide('groom'),
+        bride: normalizeSide('bride'),
     };
 };
 
@@ -139,6 +166,7 @@ const createEmptyManifest = () => ({
     music: null,
     youtube: null,
     sections: createDefaultSections(),
+    locations: createDefaultLocations(),
 });
 
 const normalizeManifest = (raw) => {
@@ -163,6 +191,7 @@ const normalizeManifest = (raw) => {
         ? raw.youtube.trim()
         : null;
     base.sections = normalizeSections(raw.sections);
+    base.locations = normalizeLocations(raw.locations);
 
     return base;
 };
@@ -381,6 +410,8 @@ export {
     normalizeManifest,
     createDefaultSections,
     normalizeSections,
+    createDefaultLocations,
+    normalizeLocations,
 };
 
 export default async function handler(req, res) {

@@ -127,6 +127,50 @@ export const photos = (() => {
     };
 
     /**
+     * @param {string} id
+     * @param {string} url
+     * @returns {void}
+     */
+    const setHrefIfValid = (id, url) => {
+        if (typeof url !== 'string') {
+            return;
+        }
+        const trimmed = url.trim();
+        if (!/^https:\/\/\S/i.test(trimmed)) {
+            return;
+        }
+        const el = document.getElementById(id);
+        if (el) {
+            el.setAttribute('href', trimmed);
+        }
+    };
+
+    /**
+     * @param {object|null} manifest
+     * @returns {void}
+     */
+    const applyLocations = (manifest) => {
+        const locations = manifest?.locations;
+        if (!locations || typeof locations !== 'object') {
+            return;
+        }
+
+        const groom = locations.groom;
+        if (groom && typeof groom === 'object') {
+            setTextIfPresent('groom-intro-address', groom.address);
+            setTextIfPresent('groom-card-address', groom.address);
+            setHrefIfValid('groom-map-link', groom.mapUrl);
+        }
+
+        const bride = locations.bride;
+        if (bride && typeof bride === 'object') {
+            setTextIfPresent('bride-intro-address', bride.address);
+            setTextIfPresent('bride-card-address', bride.address);
+            setHrefIfValid('bride-map-link', bride.mapUrl);
+        }
+    };
+
+    /**
      * @param {object|null} manifest
      * @returns {void}
      */
@@ -152,27 +196,6 @@ export const photos = (() => {
                 }
             }
         }
-
-        const story = sections.story;
-        if (story && typeof story === 'object') {
-            const storySection = document.getElementById('story-section');
-            if (storySection) {
-                if (story.visible === false) {
-                    storySection.style.display = 'none';
-                    // An ca video de video.js bo qua, khong tai iframe YouTube.
-                    document.getElementById('video-love-stroy')?.remove();
-                } else {
-                    storySection.style.display = '';
-                    setTextIfPresent('story-title', story.title);
-                    setTextIfPresent('story-item-1-title', story.item1Title);
-                    setTextIfPresent('story-item-1-text', story.item1Text);
-                    setTextIfPresent('story-item-2-title', story.item2Title);
-                    setTextIfPresent('story-item-2-text', story.item2Text);
-                    setTextIfPresent('story-item-3-title', story.item3Title);
-                    setTextIfPresent('story-item-3-text', story.item3Text);
-                }
-            }
-        }
     };
 
     /**
@@ -180,15 +203,26 @@ export const photos = (() => {
      * @returns {void}
      */
     const applyYoutube = (manifest) => {
+        const storySection = document.getElementById('story-section');
         const wrap = document.getElementById('video-love-stroy');
         if (!wrap) {
+            if (storySection) {
+                storySection.style.display = 'none';
+            }
             return;
         }
 
         const rawYoutube = typeof manifest?.youtube === 'string' ? manifest.youtube.trim() : '';
         if (!YOUTUBE_ID_REGEX.test(rawYoutube)) {
             wrap.remove();
+            if (storySection) {
+                storySection.style.display = 'none';
+            }
             return;
+        }
+
+        if (storySection) {
+            storySection.style.display = '';
         }
 
         wrap.removeAttribute('data-src');
@@ -196,7 +230,7 @@ export const photos = (() => {
         wrap.classList.add('ratio', 'ratio-16x9', 'overflow-hidden', 'shadow-sm');
 
         const iframe = document.createElement('iframe');
-        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(rawYoutube)}?rel=0`;
+        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(rawYoutube)}?rel=0&mute=1`;
         iframe.title = 'Video Chuyện Tình Yêu';
         iframe.loading = 'lazy';
         iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
@@ -228,6 +262,7 @@ export const photos = (() => {
             applyPhotos(manifest);
             applyAlbumSlides(manifest);
             applyMusic(manifest);
+            applyLocations(manifest);
             applySections(manifest);
             applyYoutube(manifest);
         } catch {
