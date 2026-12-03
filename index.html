@@ -425,17 +425,17 @@
                             <p class="d-inline fw-medium ms-1">Mừng Cưới Nhà Trai</p>
 
                             <div class="d-flex justify-content-between align-items-center mt-2">
-                                <p class="m-0 p-0" style="font-size: 0.95rem;"><i class="fa-regular fa-user fa-sm me-1"></i>Vũ Huynh</p>
+                                <p class="m-0 p-0" style="font-size: 0.95rem;"><i class="fa-regular fa-user fa-sm me-1"></i><span id="groom-holder-name">Vũ Huynh</span></p>
                                 <button class="btn btn-outline-auto btn-sm shadow-sm rounded-4 py-0" style="font-size: 0.75rem;" data-bs-toggle="collapse" data-bs-target="#collapseGroom"><i class="fa-solid fa-circle-info fa-sm me-1"></i>Xem QR</button>
                             </div>
 
                             <div class="collapse" id="collapseGroom">
                                 <hr class="my-2 py-1">
-                                <p class="m-0" style="font-size: 0.9rem;"><i class="fa-solid fa-building-columns me-1"></i>Vietcombank (VCB)</p>
+                                <p class="m-0" style="font-size: 0.9rem;"><i class="fa-solid fa-building-columns me-1"></i><span id="groom-bank-name">Vietcombank (VCB)</span></p>
                                 <div class="d-flex justify-content-between align-items-center mt-2">
-                                    <p class="m-0 p-0" style="font-size: 0.85rem;"><i class="fa-solid fa-credit-card me-1"></i>0123456789012</p>
+                                    <p class="m-0 p-0" style="font-size: 0.85rem;"><i class="fa-solid fa-credit-card me-1"></i><span id="groom-account-number">0123456789012</span></p>
                                     <!-- Thay data-copy bằng số tài khoản thật -->
-                                    <button class="btn btn-outline-auto btn-sm shadow-sm rounded-4 py-0" style="font-size: 0.75rem;" data-copy="0123456789012" onclick="undangan.util.copy(this)" aria-label="Copy số tài khoản"><i class="fa-solid fa-copy"></i></button>
+                                    <button id="groom-copy-btn" class="btn btn-outline-auto btn-sm shadow-sm rounded-4 py-0" style="font-size: 0.75rem;" data-copy="0123456789012" onclick="undangan.util.copy(this)" aria-label="Copy số tài khoản"><i class="fa-solid fa-copy"></i></button>
                                 </div>
                                 <div class="d-flex justify-content-center align-items-center mt-2">
                                     <img src="./assets/images/placeholder.webp" data-src="./assets/images/placeholder.webp" data-photo-slot="donate-groom" alt="Mã QR Mừng Cưới Nhà Trai" class="img-fluid rounded-3 mx-auto bg-white" style="max-width: 220px;">
@@ -449,16 +449,16 @@
                             <p class="d-inline fw-medium ms-1">Mừng Cưới Nhà Gái (VietQR)</p>
 
                             <div class="d-flex justify-content-between align-items-center mt-2">
-                                <p class="m-0 p-0" style="font-size: 0.95rem;"><i class="fa-regular fa-user fa-sm me-1"></i>Quỳnh Như</p>
+                                <p class="m-0 p-0" style="font-size: 0.95rem;"><i class="fa-regular fa-user fa-sm me-1"></i><span id="bride-holder-name">Quỳnh Như</span></p>
                                 <button class="btn btn-outline-auto btn-sm shadow-sm rounded-4 py-0" style="font-size: 0.75rem;" data-bs-toggle="collapse" data-bs-target="#collapseQris"><i class="fa-solid fa-circle-info fa-sm me-1"></i>Xem QR</button>
                             </div>
 
                             <div class="collapse" id="collapseQris">
                                 <hr class="my-2 py-1">
-                                <p class="m-0 mb-2" style="font-size: 0.9rem;"><i class="fa-solid fa-building-columns me-1"></i>Techcombank (TCB)</p>
+                                <p class="m-0 mb-2" style="font-size: 0.9rem;"><i class="fa-solid fa-building-columns me-1"></i><span id="bride-bank-name">Techcombank (TCB)</span></p>
                                 <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <p class="m-0 p-0" style="font-size: 0.85rem;"><i class="fa-solid fa-credit-card me-1"></i>19034567890123</p>
-                                    <button class="btn btn-outline-auto btn-sm shadow-sm rounded-4 py-0" style="font-size: 0.75rem;" data-copy="19034567890123" onclick="undangan.util.copy(this)" aria-label="Copy số tài khoản"><i class="fa-solid fa-copy"></i></button>
+                                    <p class="m-0 p-0" style="font-size: 0.85rem;"><i class="fa-solid fa-credit-card me-1"></i><span id="bride-account-number">19034567890123</span></p>
+                                    <button id="bride-copy-btn" class="btn btn-outline-auto btn-sm shadow-sm rounded-4 py-0" style="font-size: 0.75rem;" data-copy="19034567890123" onclick="undangan.util.copy(this)" aria-label="Copy số tài khoản"><i class="fa-solid fa-copy"></i></button>
                                 </div>
                                 <div class="d-flex justify-content-center align-items-center mt-2">
                                     <img src="./assets/images/placeholder.webp" data-src="./assets/images/donate.png" data-photo-slot="donate" alt="Mã QR Mừng Cưới" class="img-fluid rounded-3 mx-auto bg-white" style="max-width: 220px;">

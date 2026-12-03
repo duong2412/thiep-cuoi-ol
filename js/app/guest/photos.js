@@ -171,6 +171,48 @@ export const photos = (() => {
     };
 
     /**
+     * @param {string} id
+     * @param {string} value
+     * @returns {void}
+     */
+    const setCopyAttrIfPresent = (id, value) => {
+        if (typeof value !== 'string' || !value.trim()) {
+            return;
+        }
+        const el = document.getElementById(id);
+        if (el) {
+            el.setAttribute('data-copy', value.trim());
+        }
+    };
+
+    /**
+     * @param {object|null} manifest
+     * @returns {void}
+     */
+    const applyBankInfo = (manifest) => {
+        const bankInfo = manifest?.bankInfo;
+        if (!bankInfo || typeof bankInfo !== 'object') {
+            return;
+        }
+
+        const groom = bankInfo.groom;
+        if (groom && typeof groom === 'object') {
+            setTextIfPresent('groom-holder-name', groom.holder);
+            setTextIfPresent('groom-bank-name', groom.bank);
+            setTextIfPresent('groom-account-number', groom.account);
+            setCopyAttrIfPresent('groom-copy-btn', groom.account);
+        }
+
+        const bride = bankInfo.bride;
+        if (bride && typeof bride === 'object') {
+            setTextIfPresent('bride-holder-name', bride.holder);
+            setTextIfPresent('bride-bank-name', bride.bank);
+            setTextIfPresent('bride-account-number', bride.account);
+            setCopyAttrIfPresent('bride-copy-btn', bride.account);
+        }
+    };
+
+    /**
      * @param {object|null} manifest
      * @returns {void}
      */
@@ -230,7 +272,7 @@ export const photos = (() => {
         wrap.classList.add('ratio', 'ratio-16x9', 'overflow-hidden', 'shadow-sm');
 
         const iframe = document.createElement('iframe');
-        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(rawYoutube)}?rel=0&mute=1`;
+        iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(rawYoutube)}?rel=0&autoplay=1&mute=1`;
         iframe.title = 'Video Chuyện Tình Yêu';
         iframe.loading = 'lazy';
         iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
@@ -263,6 +305,7 @@ export const photos = (() => {
             applyAlbumSlides(manifest);
             applyMusic(manifest);
             applyLocations(manifest);
+            applyBankInfo(manifest);
             applySections(manifest);
             applyYoutube(manifest);
         } catch {

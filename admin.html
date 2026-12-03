@@ -231,6 +231,47 @@
                 </div>
             </div>
 
+            <!-- Thông tin ngân hàng mừng cưới -->
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0"><i class="fa-solid fa-building-columns me-2 text-success"></i>Thông tin ngân hàng mừng cưới</h2>
+                    <small class="text-secondary">Cập nhật tên ngân hàng, số tài khoản (tối đa 30 ký tự, tự bỏ khoảng trắng) và tên chủ tài khoản cho nhà trai, nhà gái.</small>
+                </div>
+                <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" type="button" id="refresh-bank-btn">
+                    <i class="fa-solid fa-rotate-right me-1"></i>Tải lại
+                </button>
+            </div>
+            <div id="bank-alert" class="alert d-none small py-2 px-3 rounded-3" role="alert"></div>
+            <div class="card card-clean p-3 mb-4">
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <h3 class="h6 fw-bold mb-2">Nhà Trai</h3>
+                        <label class="form-label small fw-medium mb-1" for="groom-bank-input">Tên ngân hàng nhà trai</label>
+                        <input type="text" id="groom-bank-input" class="form-control form-control-sm mb-2" maxlength="100" placeholder="VD: Vietcombank (VCB)">
+                        <label class="form-label small fw-medium mb-1" for="groom-account-input">Số tài khoản nhà trai</label>
+                        <input type="text" id="groom-account-input" class="form-control form-control-sm mb-2" maxlength="30" placeholder="VD: 0123456789012">
+                        <label class="form-label small fw-medium mb-1" for="groom-holder-input">Tên chủ tài khoản nhà trai</label>
+                        <input type="text" id="groom-holder-input" class="form-control form-control-sm" maxlength="100" placeholder="VD: Vũ Huynh">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <h3 class="h6 fw-bold mb-2">Nhà Gái</h3>
+                        <label class="form-label small fw-medium mb-1" for="bride-bank-input">Tên ngân hàng nhà gái</label>
+                        <input type="text" id="bride-bank-input" class="form-control form-control-sm mb-2" maxlength="100" placeholder="VD: Techcombank (TCB)">
+                        <label class="form-label small fw-medium mb-1" for="bride-account-input">Số tài khoản nhà gái</label>
+                        <input type="text" id="bride-account-input" class="form-control form-control-sm mb-2" maxlength="30" placeholder="VD: 19034567890123">
+                        <label class="form-label small fw-medium mb-1" for="bride-holder-input">Tên chủ tài khoản nhà gái</label>
+                        <input type="text" id="bride-holder-input" class="form-control form-control-sm" maxlength="100" placeholder="VD: Quỳnh Như">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="bank-save-btn">
+                        <i class="fa-solid fa-floppy-disk me-1"></i>Lưu thông tin ngân hàng
+                    </button>
+                    <span id="bank-status" class="text-secondary small"></span>
+                </div>
+            </div>
+
             <!-- Nội dung các mục -->
             <hr class="my-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -354,6 +395,7 @@
 
                 renderWishes(data.wishes || []);
                 loadPhotos();
+                loadBankInfo();
             } catch (err) {
                 showError('Không kết nối được tới /api/wishes. Hãy kiểm tra lại trên Vercel.');
             } finally {
@@ -1362,6 +1404,121 @@
         refreshLocationsBtn.addEventListener('click', () => {
             showLocationsAlert('');
             loadPhotos();
+        });
+
+        // Thông tin ngân hàng mừng cưới
+        const refreshBankBtn = document.getElementById('refresh-bank-btn');
+        const bankAlert = document.getElementById('bank-alert');
+        const groomBankInput = document.getElementById('groom-bank-input');
+        const groomAccountInput = document.getElementById('groom-account-input');
+        const groomHolderInput = document.getElementById('groom-holder-input');
+        const brideBankInput = document.getElementById('bride-bank-input');
+        const brideAccountInput = document.getElementById('bride-account-input');
+        const brideHolderInput = document.getElementById('bride-holder-input');
+        const bankSaveBtn = document.getElementById('bank-save-btn');
+        const bankStatus = document.getElementById('bank-status');
+
+        const showBankAlert = (message, type = 'danger') => {
+            if (!message) {
+                bankAlert.className = 'alert d-none small py-2 px-3 rounded-3';
+                bankAlert.textContent = '';
+                return;
+            }
+            bankAlert.className = `alert alert-${type} small py-2 px-3 rounded-3`;
+            bankAlert.textContent = message;
+        };
+
+        const renderBankInfo = (payload) => {
+            const bankInfo = payload?.bankInfo;
+            if (!bankInfo || typeof bankInfo !== 'object') {
+                return;
+            }
+            if (bankInfo.groom && typeof bankInfo.groom === 'object') {
+                groomBankInput.value = bankInfo.groom.bank || '';
+                groomAccountInput.value = bankInfo.groom.account || '';
+                groomHolderInput.value = bankInfo.groom.holder || '';
+            }
+            if (bankInfo.bride && typeof bankInfo.bride === 'object') {
+                brideBankInput.value = bankInfo.bride.bank || '';
+                brideAccountInput.value = bankInfo.bride.account || '';
+                brideHolderInput.value = bankInfo.bride.holder || '';
+            }
+        };
+
+        const loadBankInfo = async () => {
+            refreshBankBtn.disabled = true;
+            try {
+                const res = await fetch('/api/sections', { cache: 'no-store' });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showBankAlert(data.error || 'Không thể tải thông tin ngân hàng.');
+                    return null;
+                }
+                renderBankInfo(data);
+                return data;
+            } catch {
+                showBankAlert('Không kết nối được tới /api/sections. Hãy kiểm tra lại trên Vercel.');
+                return null;
+            } finally {
+                refreshBankBtn.disabled = false;
+            }
+        };
+
+        const handleBankSave = async () => {
+            const groomBank = groomBankInput.value.trim();
+            const groomAccount = groomAccountInput.value.trim().replace(/\s+/g, '');
+            const groomHolder = groomHolderInput.value.trim();
+            const brideBank = brideBankInput.value.trim();
+            const brideAccount = brideAccountInput.value.trim().replace(/\s+/g, '');
+            const brideHolder = brideHolderInput.value.trim();
+
+            if (!groomBank || !groomAccount || !groomHolder || !brideBank || !brideAccount || !brideHolder) {
+                showBankAlert('Vui lòng nhập đầy đủ tên ngân hàng, số tài khoản và tên chủ tài khoản của nhà trai và nhà gái.');
+                return;
+            }
+
+            showBankAlert('');
+            bankStatus.textContent = 'Đang lưu...';
+            bankSaveBtn.disabled = true;
+            refreshBankBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/sections', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-admin-password': adminPassword,
+                    },
+                    body: JSON.stringify({
+                        section: 'bank',
+                        groomBank,
+                        groomAccount,
+                        groomHolder,
+                        brideBank,
+                        brideAccount,
+                        brideHolder,
+                    }),
+                });
+                const data = await parseApiResponse(res);
+                if (!res.ok) {
+                    showBankAlert(data.error || 'Lưu thông tin ngân hàng thất bại.');
+                    return;
+                }
+                renderBankInfo(data.manifest || { bankInfo: data.bankInfo });
+                showBankAlert('Đã lưu thông tin ngân hàng mừng cưới.', 'success');
+            } catch {
+                showBankAlert('Lỗi mạng khi lưu thông tin ngân hàng.');
+            } finally {
+                bankStatus.textContent = '';
+                bankSaveBtn.disabled = false;
+                refreshBankBtn.disabled = false;
+            }
+        };
+
+        bankSaveBtn.addEventListener('click', handleBankSave);
+        refreshBankBtn.addEventListener('click', () => {
+            showBankAlert('');
+            loadBankInfo();
         });
 
         // Sửa nội dung và ẩn/hiện mục Hạnh Phúc Trăm Năm

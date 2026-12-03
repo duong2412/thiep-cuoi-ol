@@ -75,6 +75,19 @@ const createDefaultLocations = () => ({
     },
 });
 
+const createDefaultBankInfo = () => ({
+    groom: {
+        bank: 'Vietcombank (VCB)',
+        account: '0123456789012',
+        holder: 'Vũ Huynh',
+    },
+    bride: {
+        bank: 'Techcombank (TCB)',
+        account: '19034567890123',
+        holder: 'Quỳnh Như',
+    },
+});
+
 const cleanSectionText = (value, fallback, maxLength) => {
     if (typeof value !== 'string') {
         return fallback;
@@ -95,6 +108,17 @@ const cleanMapUrl = (value, fallback, maxLength) => {
         return fallback;
     }
     return trimmed.slice(0, maxLength).replace(/^https:\/\//i, 'https://');
+};
+
+const cleanAccountNumber = (value, fallback, maxLength) => {
+    if (typeof value !== 'string') {
+        return fallback;
+    }
+    const cleaned = value.trim().replace(/\s+/g, '');
+    if (!cleaned) {
+        return fallback;
+    }
+    return cleaned.slice(0, maxLength);
 };
 
 const normalizeSections = (raw) => {
@@ -152,6 +176,31 @@ const normalizeLocations = (raw) => {
     };
 };
 
+const normalizeBankInfo = (raw) => {
+    const defaults = createDefaultBankInfo();
+    if (!raw || typeof raw !== 'object') {
+        return defaults;
+    }
+
+    const normalizeSide = (side) => {
+        const base = defaults[side];
+        const input = raw[side];
+        if (!input || typeof input !== 'object') {
+            return base;
+        }
+        return {
+            bank: cleanSectionText(input.bank, base.bank, 100),
+            account: cleanAccountNumber(input.account, base.account, 30),
+            holder: cleanSectionText(input.holder, base.holder, 100),
+        };
+    };
+
+    return {
+        groom: normalizeSide('groom'),
+        bride: normalizeSide('bride'),
+    };
+};
+
 const createEmptyManifest = () => ({
     background: null,
     'background-1': null,
@@ -167,6 +216,7 @@ const createEmptyManifest = () => ({
     youtube: null,
     sections: createDefaultSections(),
     locations: createDefaultLocations(),
+    bankInfo: createDefaultBankInfo(),
 });
 
 const normalizeManifest = (raw) => {
@@ -192,6 +242,7 @@ const normalizeManifest = (raw) => {
         : null;
     base.sections = normalizeSections(raw.sections);
     base.locations = normalizeLocations(raw.locations);
+    base.bankInfo = normalizeBankInfo(raw.bankInfo);
 
     return base;
 };
@@ -412,6 +463,8 @@ export {
     normalizeSections,
     createDefaultLocations,
     normalizeLocations,
+    createDefaultBankInfo,
+    normalizeBankInfo,
 };
 
 export default async function handler(req, res) {
