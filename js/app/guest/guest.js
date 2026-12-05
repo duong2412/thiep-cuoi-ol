@@ -302,11 +302,58 @@ export const guest = (() => {
     };
 
     /**
+     * @returns {boolean}
+     */
+    const isBrideFirstDomain = () => {
+        const hostname = window.location?.hostname?.toLowerCase() ?? '';
+        return hostname.startsWith('quynhnhu-');
+    };
+
+    /**
+     * @param {Element|null} first
+     * @param {Element|null} second
+     * @returns {boolean}
+     */
+    const swapSiblingElements = (first, second) => {
+        if (!first || !second || first === second || !first.parentNode || first.parentNode !== second.parentNode) {
+            return false;
+        }
+
+        if (!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+            return false;
+        }
+
+        const parent = first.parentNode;
+        const firstNext = first.nextSibling;
+        const secondNext = second.nextSibling;
+
+        if (firstNext === second) {
+            parent.insertBefore(second, first);
+            return true;
+        }
+
+        parent.insertBefore(second, firstNext);
+        parent.insertBefore(first, secondNext);
+        return true;
+    };
+
+    /**
+     * @param {Element|null} el
+     * @param {'fade-left'|'fade-right'} direction
+     * @returns {void}
+     */
+    const setHorizontalAos = (el, direction) => {
+        const current = el?.getAttribute('data-aos');
+        if (current === 'fade-left' || current === 'fade-right') {
+            el.setAttribute('data-aos', direction);
+        }
+    };
+
+    /**
      * @returns {void}
      */
     const applyCoupleNameOrder = () => {
-        const hostname = window.location?.hostname?.toLowerCase() ?? '';
-        if (!hostname.startsWith('quynhnhu-')) {
+        if (!isBrideFirstDomain()) {
             return;
         }
 
@@ -327,10 +374,60 @@ export const guest = (() => {
     };
 
     /**
+     * @returns {void}
+     */
+    const applyCoupleSectionOrder = () => {
+        if (!isBrideFirstDomain()) {
+            return;
+        }
+
+        let changed = false;
+
+        const brideSection = document.getElementById('bride');
+        if (brideSection) {
+            const groomAnchor = brideSection.querySelector('[data-photo-slot="groom"], #groom-intro-address');
+            const brideAnchor = brideSection.querySelector('[data-photo-slot="bride"], #bride-intro-address');
+            const groomBlock = groomAnchor?.closest('.position-relative') ?? null;
+            const brideBlock = brideAnchor?.closest('.position-relative') ?? null;
+
+            if (groomBlock && brideBlock && brideSection.contains(groomBlock) && brideSection.contains(brideBlock)) {
+                if (swapSiblingElements(groomBlock, brideBlock)) {
+                    changed = true;
+                }
+
+                setHorizontalAos(brideAnchor?.closest('[data-aos]') ?? brideBlock.querySelector('[data-aos]'), 'fade-right');
+                setHorizontalAos(groomAnchor?.closest('[data-aos]') ?? groomBlock.querySelector('[data-aos]'), 'fade-left');
+            }
+        }
+
+        const weddingDateSection = document.getElementById('wedding-date');
+        if (weddingDateSection) {
+            const groomScheduleAnchor = weddingDateSection.querySelector('#groom-card-address, #groom-banquet-venue, #groom-map-link');
+            const brideScheduleAnchor = weddingDateSection.querySelector('#bride-card-address, #bride-banquet-venue, #bride-map-link');
+            const groomCard = groomScheduleAnchor?.closest('.row > div') ?? null;
+            const brideCard = brideScheduleAnchor?.closest('.row > div') ?? null;
+
+            if (groomCard && brideCard && weddingDateSection.contains(groomCard) && weddingDateSection.contains(brideCard)) {
+                if (swapSiblingElements(groomCard, brideCard)) {
+                    changed = true;
+                }
+
+                setHorizontalAos(brideCard, 'fade-right');
+                setHorizontalAos(groomCard, 'fade-left');
+            }
+        }
+
+        if (changed && typeof window.AOS?.refreshHard === 'function') {
+            window.AOS.refreshHard();
+        }
+    };
+
+    /**
      * @returns {Promise<void>}
      */
     const booting = async () => {
         applyCoupleNameOrder();
+        applyCoupleSectionOrder();
         animateSvg();
         countDownDate();
         showGuestName();
@@ -600,8 +697,12 @@ export const guest = (() => {
      */
     const init = () => {
         applyCoupleNameOrder();
+        applyCoupleSectionOrder();
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', applyCoupleNameOrder, { once: true });
+            document.addEventListener('DOMContentLoaded', () => {
+                applyCoupleNameOrder();
+                applyCoupleSectionOrder();
+            }, { once: true });
         }
 
         theme.init();
