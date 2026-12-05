@@ -5,18 +5,18 @@ export default async function handler(req, res) {
     const host = rawHost.trim().toLowerCase();
 
     if (!host) {
-        return res.redirect(302, '/index.html');
+        return res.redirect(302, '/home.html');
     }
 
     let html;
     try {
-        const response = await fetch(`https://${host}/index.html`);
+        const response = await fetch(`https://${host}/home.html`);
         if (!response.ok) {
-            return res.redirect(302, '/index.html');
+            return res.redirect(302, '/home.html');
         }
         html = await response.text();
     } catch {
-        return res.redirect(302, '/index.html');
+        return res.redirect(302, '/home.html');
     }
 
     if (host.startsWith('quynhnhu-')) {
