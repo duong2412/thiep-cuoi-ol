@@ -302,9 +302,35 @@ export const guest = (() => {
     };
 
     /**
+     * @returns {void}
+     */
+    const applyCoupleNameOrder = () => {
+        const hostname = window.location?.hostname?.toLowerCase() ?? '';
+        if (!hostname.startsWith('quynhnhu-')) {
+            return;
+        }
+
+        const defaultName = 'Vũ Huynh & Quỳnh Như';
+        const brideFirstName = 'Quỳnh Như & Vũ Huynh';
+
+        if (typeof document.title === 'string' && document.title.includes(defaultName)) {
+            document.title = document.title.replaceAll(defaultName, brideFirstName);
+        }
+
+        document.querySelectorAll('.font-esthetic, #blog-quote-1-author').forEach((el) => {
+            el.childNodes.forEach((node) => {
+                if (node.nodeType === Node.TEXT_NODE && node.nodeValue?.includes(defaultName)) {
+                    node.nodeValue = node.nodeValue.replaceAll(defaultName, brideFirstName);
+                }
+            });
+        });
+    };
+
+    /**
      * @returns {Promise<void>}
      */
     const booting = async () => {
+        applyCoupleNameOrder();
         animateSvg();
         countDownDate();
         showGuestName();
@@ -573,6 +599,11 @@ export const guest = (() => {
      * @returns {object}
      */
     const init = () => {
+        applyCoupleNameOrder();
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', applyCoupleNameOrder, { once: true });
+        }
+
         theme.init();
         session.init();
 
