@@ -9,14 +9,27 @@ export const image = (() => {
     let images = null;
 
     /**
+     * @type {HTMLImageElement[]}
+     */
+    let criticalImages = [];
+
+    /**
      * @type {ReturnType<typeof cache>|null}
      */
     let c = null;
 
     /**
-     * @type {object[]}
+     * @param {HTMLImageElement} el
+     * @returns {boolean}
      */
-    const urlCache = [];
+    const isCritical = (el) => {
+        const slot = el.getAttribute('data-photo-slot');
+        if (slot) {
+            return slot === 'background';
+        }
+
+        return el.hasAttribute('fetchpriority');
+    };
 
     /**
      * @param {string} src 
@@ -32,38 +45,55 @@ export const image = (() => {
     /**
      * @param {HTMLImageElement} el 
      * @param {string} src 
+     * @param {boolean} [trackProgress=true]
      * @returns {Promise<void>}
      */
-    const appendImage = (el, src) => loadedImage(src).then((img) => {
+    const appendImage = (el, src, trackProgress = true) => loadedImage(src).then((img) => {
         el.width = img.naturalWidth;
         el.height = img.naturalHeight;
         el.classList.remove('opacity-0');
         el.src = img.src;
         img.remove();
 
-        progress.complete('image');
+        if (trackProgress) {
+            progress.complete('image');
+        }
+    }).catch((err) => {
+        console.error(err);
+        if (trackProgress) {
+            progress.invalid('image');
+        }
     });
 
     /**
      * @param {HTMLImageElement} el 
+     * @param {object[]} items
+     * @param {boolean} [trackProgress=true]
      * @returns {void}
      */
-    const getByFetch = (el) => {
-        urlCache.push({
+    const getByFetch = (el, items, trackProgress = true) => {
+        items.push({
             url: el.getAttribute('data-src'),
-            res: (url) => appendImage(el, url),
+            res: (url) => appendImage(el, url, trackProgress),
             rej: (err) => {
                 console.error(err);
-                progress.invalid('image');
+                if (trackProgress) {
+                    progress.invalid('image');
+                }
             },
         });
     };
 
     /**
      * @param {HTMLImageElement} el 
+     * @param {boolean} [trackProgress=true]
      * @returns {void}
      */
-    const getByDefault = (el) => {
+    const getByDefault = (el, trackProgress = true) => {
+        if (!trackProgress) {
+            return;
+        }
+
         el.onerror = () => progress.invalid('image');
         el.onload = () => {
             el.width = el.naturalWidth;
@@ -79,6 +109,17 @@ export const image = (() => {
     };
 
     /**
+     * @param {HTMLImageElement[]} list
+     * @param {boolean} [trackProgress=true]
+     * @returns {Promise<void>}
+     */
+    const runList = async (list, trackProgress = true) => {
+        const items = [];
+        list.forEach((el) => el.hasAttribute('data-src') ? getByFetch(el, items, trackProgress) : getByDefault(el, trackProgress));
+        await c.run(items, trackProgress ? progress.getAbort() : null);
+    };
+
+    /**
      * @returns {boolean}
      */
     const hasDataSrc = () => Array.from(images).some((i) => i.hasAttribute('data-src'));
@@ -87,20 +128,16 @@ export const image = (() => {
      * @returns {Promise<void>}
      */
     const load = async () => {
-        const imgs = Array.from(images);
+        await runList(criticalImages.filter((el) => el.hasAttribute('fetchpriority')), true);
+        await runList(criticalImages.filter((el) => !el.hasAttribute('fetchpriority')), true);
+    };
 
-        /**
-         * @param {function} filter 
-         * @returns {Promise<void>}
-         */
-        const runGroup = async (filter) => {
-            urlCache.length = 0;
-            imgs.filter(filter).forEach((el) => el.hasAttribute('data-src') ? getByFetch(el) : getByDefault(el));
-            await c.run(urlCache, progress.getAbort());
-        };
-
-        await runGroup((el) => el.hasAttribute('fetchpriority'));
-        await runGroup((el) => !el.hasAttribute('fetchpriority'));
+    /**
+     * @returns {Promise<void>}
+     */
+    const loadDeferred = async () => {
+        const deferredImages = Array.from(images).filter((el) => !isCritical(el) && el.isConnected);
+        await runList(deferredImages, false);
     };
 
     /**
@@ -117,10 +154,12 @@ export const image = (() => {
     const init = () => {
         c = cache('image').withForceCache();
         images = document.querySelectorAll('img');
-        images.forEach(progress.add);
+        criticalImages = Array.from(images).filter(isCritical);
+        criticalImages.forEach(progress.add);
 
         return {
             load,
+            loadDeferred,
             download,
             hasDataSrc,
         };

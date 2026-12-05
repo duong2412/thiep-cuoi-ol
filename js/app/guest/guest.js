@@ -515,7 +515,10 @@ export const guest = (() => {
         const params = new URLSearchParams(window.location.search);
 
         window.addEventListener('resize', util.debounce(slide));
-        document.addEventListener('undangan.progress.done', () => booting());
+        document.addEventListener('undangan.progress.done', () => {
+            aud.load();
+            booting().then(() => img.loadDeferred());
+        }, { once: true });
         document.addEventListener('hide.bs.modal', () => document.activeElement?.blur());
         document.getElementById('button-modal-download').addEventListener('click', (e) => {
             img.download(e.currentTarget.getAttribute('data-src'));
@@ -527,7 +530,6 @@ export const guest = (() => {
             photos.apply().finally(() => {
                 img.load();
                 vid.load();
-                aud.load();
             });
             lib.load({ confetti: document.body.getAttribute('data-confetti') === 'true' });
         }
@@ -555,7 +557,6 @@ export const guest = (() => {
                     }
 
                     vid.load();
-                    aud.load();
                 });
 
                 lib.load({ confetti: data.is_confetti_animation });
@@ -587,7 +588,6 @@ export const guest = (() => {
             pool.init(pageLoaded, [
                 'image',
                 'video',
-                'audio',
                 'libs',
                 'gif',
             ]);

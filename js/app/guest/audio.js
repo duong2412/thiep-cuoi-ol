@@ -1,6 +1,4 @@
-import { progress } from './progress.js';
 import { util } from '../../common/util.js';
-import { cache } from '../../connection/cache.js';
 
 export const audio = (() => {
 
@@ -9,36 +7,29 @@ export const audio = (() => {
 
     /**
      * @param {boolean} [playOnOpen=true]
-     * @returns {Promise<void>}
+     * @returns {void}
      */
-    const load = async (playOnOpen = true) => {
+    const load = (playOnOpen = true) => {
 
         const url = document.body.getAttribute('data-audio');
         if (!url) {
-            progress.complete('audio', true);
             return;
         }
 
-        /**
-         * @type {HTMLAudioElement|null}
-         */
-        let audioEl = null;
-
-        try {
-            audioEl = new Audio(await cache('audio').withForceCache().get(url, progress.getAbort()));
-            audioEl.loop = true;
-            audioEl.muted = false;
-            audioEl.autoplay = false;
-            audioEl.controls = false;
-
-            progress.complete('audio');
-        } catch {
-            progress.invalid('audio');
+        const music = document.getElementById('button-music');
+        if (!music) {
             return;
         }
+
+        const audioEl = new Audio();
+        audioEl.loop = true;
+        audioEl.muted = false;
+        audioEl.autoplay = false;
+        audioEl.controls = false;
+        audioEl.preload = 'auto';
+        audioEl.src = url;
 
         let isPlay = false;
-        const music = document.getElementById('button-music');
 
         /**
          * @returns {Promise<void>}
@@ -56,6 +47,8 @@ export const audio = (() => {
                 music.innerHTML = statePlay;
             } catch (err) {
                 isPlay = false;
+                music.disabled = false;
+                music.innerHTML = statePause;
                 util.notify(err).error();
             }
         };
@@ -85,8 +78,6 @@ export const audio = (() => {
      * @returns {object}
      */
     const init = () => {
-        progress.add();
-
         return {
             load,
         };
