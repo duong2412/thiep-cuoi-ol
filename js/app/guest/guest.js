@@ -417,6 +417,23 @@ export const guest = (() => {
             }
         }
 
+        const giftSection = document.getElementById('gift');
+        if (giftSection) {
+            const groomGiftAnchor = giftSection.querySelector('#groom-holder-name, #groom-bank-name, #groom-account-number, #groom-copy-btn');
+            const brideGiftAnchor = giftSection.querySelector('#bride-holder-name, #bride-bank-name, #bride-account-number, #bride-copy-btn');
+            const groomGiftCard = groomGiftAnchor?.closest('#gift > .container > div, .bg-theme-auto') ?? null;
+            const brideGiftCard = brideGiftAnchor?.closest('#gift > .container > div, .bg-theme-auto') ?? null;
+
+            if (groomGiftCard && brideGiftCard && giftSection.contains(groomGiftCard) && giftSection.contains(brideGiftCard)) {
+                if (swapSiblingElements(groomGiftCard, brideGiftCard)) {
+                    changed = true;
+                }
+
+                setHorizontalAos(brideGiftCard, 'fade-right');
+                setHorizontalAos(groomGiftCard, 'fade-left');
+            }
+        }
+
         if (changed && typeof window.AOS?.refreshHard === 'function') {
             window.AOS.refreshHard();
         }
